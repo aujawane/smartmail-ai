@@ -3,8 +3,8 @@
 data/raw/
 data/processed/*.csv
 
-# Model artifacts
-models/
+# Model artifacts (anchored so src/models/ source code stays tracked)
+/models/
 checkpoints/
 
 # Secrets and environments
