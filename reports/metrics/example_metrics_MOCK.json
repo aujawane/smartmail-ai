@@ -13,11 +13,12 @@
 
   "data": {
     "split": "test",
+    "data_version": "MOCK",
     "test_sha256": "MOCK-NOT-A-REAL-HASH",
     "seed": 42,
     "n_total": 100,
     "n_spam": 40,
-    "n_ham": 60
+    "n_legitimate": 60
   },
 
   "confusion_matrix": {
@@ -36,7 +37,7 @@
     "macro_f1": {
       "value": 0.9267705826969348,
       "spam_f1": 0.9113924050632911,
-      "ham_f1": 0.9421487603305785
+      "legitimate_f1": 0.9421487603305785
     }
   },
 
