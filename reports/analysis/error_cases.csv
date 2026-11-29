@@ -1,0 +1,3 @@
+case_name,actual_label,spam_score,predicted_label,possible_reason
+Cash Flow newsletter,legitimate,0.6748,spam,"Promotional and financial words such as free, unsubscribe, stock, and earnings looked similar to spam patterns."
+Back-to-school promotion,legitimate,0.9942,spam,"Offers, gift vouchers, links, and login instructions looked similar to spam patterns."
