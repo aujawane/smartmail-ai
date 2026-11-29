@@ -9,7 +9,7 @@
 |---|---|
 | Archive | `smartmail_distilbert_base_seed42_ep1_2238de2.zip` (247,038,279 bytes) |
 | Archive SHA256 | `f0077f555a129d2c1f86c167d1f01af3d6be2c14e44c28074c34d1b7187020b8` |
-| Shared storage | *Pending upload by Aditya*: team Google Drive, `SmartMail/checkpoints/` |
+| Shared storage | [Download checkpoint from Google Drive](https://drive.google.com/file/d/1c1cQft9W5s-ksI4zNVEv4OMkTL0uu6by/view?usp=sharing) |checkpoints/` |
 | Unzips to | `base_seed42/` (place under `models/distilbert/`) |
 | Weights SHA256 | `model/model.safetensors`: `d06e31da082d996fcc258d785b73a5a26f922d20766ac1bcf87c5e47218c63d1` |
 | Training code | `src/models/distilbert_train.py` at commit `2238de2` (branch `feat/distilbert-aditya`) |
