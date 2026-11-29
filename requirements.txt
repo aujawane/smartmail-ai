@@ -4,8 +4,9 @@
 # scikit-learn and joblib must stay at the versions used to serialize
 # models/naive_bayes.joblib (see requirements-baseline.txt); do not upgrade them
 # without retraining and re-recording the baseline artifact.
-# Data preparation (src/data/, PR #6) records scikit-learn 1.9.1 in
-# data/processed/manifest.json and is kept in a separate environment.
+# Data preparation (src/data/) uses requirements-data.txt instead (scikit-learn 1.9.1,
+# as recorded in data/processed/manifest.json). Install the two files into separate
+# environments; their scikit-learn pins are incompatible.
 
 # DistilBERT (versions recorded in models/distilbert/base_seed42/run_metadata.json)
 torch==2.15.0

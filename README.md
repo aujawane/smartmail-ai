@@ -10,7 +10,7 @@ The deliverables are reproducible Python code, measured results, and one Google 
 
 | Component | Status |
 |---|---|
-| Frozen dataset split and manifest | Manifest on `main`; preparation scripts in [PR #6](https://github.com/aujawane/smartmail-ai/pull/6) (open) |
+| Frozen dataset split and manifest | Manifest and preparation scripts on `main` ([PR #6](https://github.com/aujawane/smartmail-ai/pull/6)); dataset archive not yet in shared storage |
 | Naive Bayes baseline | Code and validation experiments on `main`; serialized model not yet in shared storage |
 | DistilBERT checkpoint | Trained, verified and shared ([handoff](docs/distilbert_handoff.md)) |
 | DistilBERT ablation and explanations | On `main` ([analysis](docs/distilbert_analysis.md)) |
@@ -23,7 +23,7 @@ The deliverables are reproducible Python code, measured results, and one Google 
 
 | Member | Responsibility | Main files |
 |---|---|---|
-| **Eduardo Valdovinos** | Dataset ingestion, cleaning, deduplication, splitting, manifest | `src/data/` (PR #6), `data/processed/manifest.json` |
+| **Eduardo Valdovinos** | Dataset ingestion, cleaning, deduplication, splitting, manifest | `src/data/`, `data/processed/manifest.json`, [`data/HANDOFF.md`](data/HANDOFF.md) |
 | **Dion** | Naive Bayes baseline, vectorizer experiments, model serialization | `src/models/naive_bayes.py`, `src/experiments/baseline_experiments.py`, [`BASELINE_README.md`](BASELINE_README.md) |
 | **Aditya** | DistilBERT fine-tuning pipeline and checkpoint | `src/models/distilbert_train.py`, `configs/distilbert_base.json`, [`docs/distilbert_handoff.md`](docs/distilbert_handoff.md) |
 | **Srishti** | DistilBERT ablation, perturbation analysis, error cases | `src/experiments/distilbert_ablation.py`, `src/analysis/explainability.py`, [`docs/distilbert_analysis.md`](docs/distilbert_analysis.md) |
@@ -89,15 +89,25 @@ These are **validation** numbers (592 emails, threshold 0.5). They were used to 
 
 ## Setup
 
-Tested with Python 3.12.13 on macOS (Apple silicon, CPU and MPS).
+The project uses two separate environments because their `scikit-learn` versions are incompatible. Never install both files into one environment. Both were tested with Python 3.12.13 on macOS (Apple silicon).
+
+| Environment | File | Used for | Key pins |
+|---|---|---|---|
+| Model and evaluation | [`requirements.txt`](requirements.txt) | Naive Bayes, DistilBERT, evaluation, analysis, plots, tests in `tests/` | `scikit-learn` 1.8.0, `torch` 2.15.0, `transformers` 5.24.1 |
+| Data preparation | [`requirements-data.txt`](requirements-data.txt) | Eduardo's `src/data/` scripts and their tests | `pandas` 3.1.1, `scikit-learn` 1.9.1 (the versions recorded in the manifest) |
 
 ```bash
+# Model and evaluation environment (most users only need this one)
 python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+
+# Data preparation environment (only to re-run or test src/data/), kept outside the repository
+python3.12 -m venv ~/.venvs/smartmail-data
+~/.venvs/smartmail-data/bin/pip install -r requirements-data.txt
 ```
 
-`requirements.txt` pins one environment for the models, evaluation, plots and tests. `scikit-learn` and `joblib` are pinned to the versions that serialized the Naive Bayes model; do not upgrade them without retraining and re-recording that artifact. [`requirements-baseline.txt`](requirements-baseline.txt) is Dion's original Python 3.13 baseline-only environment. Re-running data preparation (PR #6) uses the separate versions recorded in the manifest (`pandas` 3.1.1, `scikit-learn` 1.9.1).
+`scikit-learn` and `joblib` in `requirements.txt` are pinned to the versions that serialized the Naive Bayes model; do not upgrade them without retraining and re-recording that artifact. Using the frozen CSVs does not require the data environment; the splits must not be regenerated. [`requirements-baseline.txt`](requirements-baseline.txt) is Dion's original Python 3.13 baseline-only environment.
 
 ### Artifacts (not in Git)
 
@@ -153,8 +163,12 @@ The final evaluation follows [`docs/evaluation_runbook.md`](docs/evaluation_runb
 Tests use synthetic data only and never touch the dataset splits:
 
 ```bash
+# Model and evaluation environment
 python -m pytest -q tests
 python -m src.models.distilbert_train --smoke-test
+
+# Data preparation environment
+~/.venvs/smartmail-data/bin/python -m unittest discover -s src/data -p 'test_*.py'
 ```
 
 ## Limitations
