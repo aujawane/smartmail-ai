@@ -1,0 +1,37 @@
+{
+  "model": "naive_bayes",
+  "selected_config": {
+    "vectorizer": "count",
+    "ngram_max": 1,
+    "alpha": 1.0
+  },
+  "selection_metric": "validation spam F1; first setting wins ties",
+  "threshold": 0.5,
+  "seed": 42,
+  "data_version": "44e3694753a6",
+  "hashes": {
+    "train": "4a38f3259245d92d1f700b3e22e9d5e742d8a81976e7b5cf83804a72484ae1dd",
+    "val": "d4996759f6bd6c8691fcd455de9f085c437e7fa53034d0220341a73dac9c1c5d",
+    "test": "8c12333f6f4b2f1a3e5cbbd489a3d28883b87ddac17961c85894e57152fbe001"
+  },
+  "environment": {
+    "python": "3.13.17",
+    "sklearn": "1.8.0",
+    "pandas": "2.2.3",
+    "numpy": "2.3.5",
+    "joblib": "1.5.3"
+  },
+  "evaluated_at": "2026-11-28T23:27:06.364044+00:00",
+  "split": "test",
+  "accuracy": 0.9831081081081081,
+  "spam_precision": 0.9830508474576272,
+  "spam_recall": 0.9613259668508287,
+  "spam_f1": 0.9720670391061452,
+  "macro_f1": 0.9799802507879394,
+  "false_positive_rate": 0.0072992700729927005,
+  "tn": 408,
+  "fp": 3,
+  "fn": 7,
+  "tp": 174,
+  "count": 592
+}
