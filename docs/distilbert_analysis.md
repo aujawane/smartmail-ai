@@ -74,3 +74,19 @@ One possible reason is that the email included special offers, gift vouchers, li
 * The perturbation tests showed that changing individual words can affect the spam score, but the changes are not always predictable.
 * These perturbation results show model sensitivity, but they should not be treated as proof that a particular word directly caused a prediction.
 * The results in this analysis are validation results. The final comparison must use the frozen held-out test set.
+
+## Word-Masking Analysis
+
+I replaced one word at a time with `[MASK]` in two synthetic emails and compared the spam scores.
+
+| Email | Masked word | Original score | Masked score | Change |
+|---|---|---:|---:|---:|
+| Project meeting | Project | 0.981846 | 0.835093 | -0.146753 |
+| Project meeting | assignment | 0.981846 | 0.925446 | -0.056400 |
+| Free prize | Free | 0.997090 | 0.991357 | -0.005733 |
+| Free prize | Click | 0.997090 | 0.995830 | -0.001260 |
+| Free prize | reward | 0.997090 | 0.994152 | -0.002938 |
+
+Masking “Project” produced the largest decrease in these tests. All five masked inputs still received spam scores above 0.83.
+
+These tests measure prediction sensitivity to word masking. They do not prove why the model made its predictions, and the findings are limited to these two synthetic emails.
