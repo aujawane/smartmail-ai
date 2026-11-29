@@ -17,6 +17,7 @@
   "selection_metric": "val_spam_f1",
   "log_every": 25,
   "device": "auto",
+  "require_manifest_match": true,
   "max_train_samples": null,
   "max_val_samples": null,
   "max_steps": null

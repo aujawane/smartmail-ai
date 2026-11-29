@@ -107,6 +107,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--device", choices=["auto", "cuda", "mps", "cpu"])
     parser.add_argument("--overwrite", action="store_true",
                         help="Allow writing into a non-empty output directory.")
+    parser.add_argument("--allow-unverified-data", action="store_true",
+                        help="Skip the manifest SHA256 check (synthetic/scratch data only; "
+                             "recorded in run_metadata.json).")
     parser.add_argument("--smoke-test", action="store_true",
                         help="Run end-to-end checks on SYNTHETIC emails, then exit.")
     parser.add_argument("--truncation-report", action="store_true",
@@ -129,6 +132,10 @@ def resolve_config(args: argparse.Namespace) -> dict[str, Any]:
         if value is not None:
             config[key] = value
     config["overwrite"] = bool(getattr(args, "overwrite", False))
+    config["require_manifest_match"] = (
+        bool(config.get("require_manifest_match", True))
+        and not getattr(args, "allow_unverified_data", False)
+    )
     config["config_path"] = str(args.config)
     return config
 
@@ -273,25 +280,57 @@ def sha256_file(path: str | Path) -> str:
     return digest.hexdigest()
 
 
-def dataset_provenance(train_path: Path, val_path: Path) -> dict[str, Any]:
-    """Hash train/val and compare against the frozen manifest beside them (if present)."""
+class DatasetVerificationError(ValueError):
+    """The train/val files do not match the frozen manifest."""
+
+
+def dataset_provenance(train_path: Path, val_path: Path,
+                       require_manifest_match: bool = True) -> dict[str, Any]:
+    """Hash train/val and check them against ``manifest.json`` beside the training CSV.
+
+    Fail-closed by default: raises DatasetVerificationError if the manifest is
+    missing or unreadable, lacks a train/val SHA256, or either hash differs.
+    ``require_manifest_match=False`` (CLI ``--allow-unverified-data``) is only for
+    synthetic or scratch data; the run metadata records that verification was skipped.
+    """
+    train_path, val_path = Path(train_path), Path(val_path)
     info: dict[str, Any] = {
         "train_sha256": sha256_file(train_path),
         "val_sha256": sha256_file(val_path),
+        "manifest_verification": "enforced" if require_manifest_match else "skipped",
+        "data_version": None,
+        "train_matches_manifest": None,
+        "val_matches_manifest": None,
     }
     manifest_path = train_path.parent / "manifest.json"
-    if manifest_path.exists():
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    problems: list[str] = []
+    manifest: dict[str, Any] = {}
+    if not manifest_path.exists():
+        problems.append(f"no manifest found at {manifest_path}")
+    else:
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            problems.append(f"cannot read {manifest_path}: {exc}")
+    if manifest:
         files = manifest.get("files", {})
         info["manifest_path"] = str(manifest_path)
         info["data_version"] = manifest.get("data_version")
         info["dataset"] = manifest.get("dataset")
-        info["train_matches_manifest"] = files.get("train", {}).get("sha256") == info["train_sha256"]
-        info["val_matches_manifest"] = files.get("val", {}).get("sha256") == info["val_sha256"]
-    else:
-        info["data_version"] = None
-        info["train_matches_manifest"] = None
-        info["val_matches_manifest"] = None
+        for split in ("train", "val"):
+            expected = files.get(split, {}).get("sha256")
+            actual = info[f"{split}_sha256"]
+            info[f"{split}_matches_manifest"] = expected == actual
+            if not expected:
+                problems.append(f"manifest has no files.{split}.sha256")
+            elif expected != actual:
+                problems.append(f"{split} SHA256 {actual} != manifest {expected}")
+    if problems and require_manifest_match:
+        raise DatasetVerificationError(
+            "Dataset verification failed (frozen-data contract): " + "; ".join(problems)
+            + ". Use Eduardo's frozen files, or --allow-unverified-data for synthetic data only."
+        )
+    info["manifest_problems"] = problems
     return info
 
 
@@ -447,8 +486,10 @@ def train(config: dict[str, Any]) -> dict[str, Any]:
 
     started = time.time()
     output = Path(config["output"])
-    prepare_output_dir(output, config.get("overwrite", False))
     train_path, val_path = Path(config["train"]), Path(config["val"])
+    provenance = dataset_provenance(train_path, val_path,
+                                    bool(config.get("require_manifest_match", True)))
+    prepare_output_dir(output, config.get("overwrite", False))
     seed = int(config["seed"])
     set_seed(seed)
     device = select_device(config.get("device", "auto"))
@@ -489,7 +530,6 @@ def train(config: dict[str, Any]) -> dict[str, Any]:
         optimizer, int(float(config["warmup_ratio"]) * total_steps), total_steps
     )
     threshold = float(config["threshold"])
-    provenance = dataset_provenance(train_path, val_path)
     model_dir = output / MODEL_SUBDIR
 
     metadata: dict[str, Any] = {
@@ -766,6 +806,54 @@ def run_smoke_test(config: dict[str, Any]) -> None:
         refused = True
     check("refuses_test_split", refused)
 
+    fixture = workdir / "manifest_fixture"
+    fixture.mkdir()
+    synthetic.iloc[:6].to_csv(fixture / "train.csv", index=False)
+    synthetic.iloc[6:].to_csv(fixture / "val.csv", index=False)
+    good_hashes = {s: sha256_file(fixture / f"{s}.csv") for s in ("train", "val")}
+
+    def write_manifest(files: dict[str, Any]) -> None:
+        write_json(fixture / "manifest.json",
+                   {"data_version": "SYNTHETIC-fixture", "files": files})
+
+    def verification_raises(**kwargs: Any) -> bool:
+        try:
+            dataset_provenance(fixture / "train.csv", fixture / "val.csv", **kwargs)
+        except DatasetVerificationError:
+            return True
+        return False
+
+    check("manifest_missing_fails_closed", verification_raises())
+    write_manifest({s: {"sha256": h} for s, h in good_hashes.items()})
+    info = dataset_provenance(fixture / "train.csv", fixture / "val.csv")
+    check("manifest_match_passes", info["train_matches_manifest"] and info["val_matches_manifest"]
+          and info["manifest_verification"] == "enforced")
+    write_manifest({"train": {"sha256": good_hashes["train"]}, "val": {"sha256": "0" * 64}})
+    check("manifest_hash_mismatch_fails_closed", verification_raises())
+    write_manifest({"val": {"sha256": good_hashes["val"]}})
+    check("manifest_missing_entry_fails_closed", verification_raises())
+    (fixture / "manifest.json").write_text("{not json", encoding="utf-8")
+    check("manifest_unreadable_fails_closed", verification_raises())
+    write_manifest({"train": {"sha256": good_hashes["train"]}, "val": {"sha256": "0" * 64}})
+    skipped = dataset_provenance(fixture / "train.csv", fixture / "val.csv",
+                                 require_manifest_match=False)
+    check("allow_unverified_records_skip", skipped["manifest_verification"] == "skipped"
+          and skipped["val_matches_manifest"] is False and bool(skipped["manifest_problems"]))
+    blocked_output = workdir / "blocked_run"
+    blocked_config = copy.deepcopy(config)
+    blocked_config.update({"train": str(fixture / "train.csv"), "val": str(fixture / "val.csv"),
+                           "output": str(blocked_output), "require_manifest_match": True})
+    try:
+        train(blocked_config)
+        blocked = False
+    except DatasetVerificationError:
+        blocked = True
+    check("train_stops_before_output_on_mismatch", blocked and not blocked_output.exists())
+    unverified_flag = resolve_config(build_arg_parser().parse_args(
+        ["--config", config["config_path"], "--allow-unverified-data"]))
+    check("cli_allow_unverified_flag", unverified_flag["require_manifest_match"] is False
+          and defaults["require_manifest_match"] is True)
+
     model, tokenizer = build_model(config["model_name"], config.get("model_revision"))
     model.to(device)
     long_text = "Subject: Long synthetic email\nBody: " + "lorem ipsum dolor " * 400
@@ -837,7 +925,8 @@ def run_smoke_test(config: dict[str, Any]) -> None:
                        "val": str(workdir / "val_synthetic.csv"),
                        "output": str(workdir / "run"), "epochs": 1, "max_steps": 2,
                        "batch_size": 4, "max_train_samples": None, "max_val_samples": None,
-                       "overwrite": False, "log_every": 1})
+                       "overwrite": False, "log_every": 1,
+                       "require_manifest_match": False})
     summary = train(run_config)
     run_dir = Path(summary["output"])
     history = json.loads((run_dir / "history.json").read_text())
