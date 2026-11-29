@@ -1,0 +1,27 @@
+# SmartMail AI project environment: Naive Bayes, DistilBERT, evaluation, plots, tests.
+# Tested together with Python 3.12.13 on macOS arm64 (CPU and MPS).
+#
+# scikit-learn and joblib must stay at the versions used to serialize
+# models/naive_bayes.joblib (see requirements-baseline.txt); do not upgrade them
+# without retraining and re-recording the baseline artifact.
+# Data preparation (src/data/, PR #6) records scikit-learn 1.9.1 in
+# data/processed/manifest.json and is kept in a separate environment.
+
+# DistilBERT (versions recorded in models/distilbert/base_seed42/run_metadata.json)
+torch==2.15.0
+transformers==5.24.1
+tokenizers==0.23.3
+safetensors==0.8.0
+huggingface_hub==2.5.0
+
+# Naive Bayes baseline
+scikit-learn==1.8.0
+joblib==1.5.3
+
+# Shared data handling, evaluation, plots
+pandas==3.1.1
+numpy==2.5.5
+matplotlib==3.10.8
+
+# Tests
+pytest==9.2.0

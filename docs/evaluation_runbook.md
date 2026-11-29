@@ -9,18 +9,17 @@ Run this **only after** Aditya, Dion and Srishti confirm their model settings ar
 | `test.csv` (and `val.csv`) | Eduardo, shared storage | `data/processed/` |
 | `naive_bayes.joblib` | Dion, shared storage | `models/naive_bayes.joblib` |
 | DistilBERT checkpoint zip | Aditya, Drive link in `docs/distilbert_handoff.md` | `unzip <zip> -d models/distilbert/` (the zip already contains the `base_seed42/` folder) |
-| `src/models/naive_bayes.py` | Dion's branch (until merged) | `git checkout origin/feat/baseline-dion -- src/models/naive_bayes.py` |
 
-Verify the DistilBERT zip before extracting (expected hash is in the handoff doc):
+Verify the DistilBERT zip before extracting (expected hash is in the handoff doc; on macOS use `shasum -a 256`):
 
 ```bash
 sha256sum smartmail_distilbert_base_seed42_ep1_2238de2.zip
 ```
 
-Install model dependencies (versions from the handoff doc and `requirements-baseline.txt`):
+Install the pinned project environment (scikit-learn must match the version that serialized `naive_bayes.joblib`):
 
 ```bash
-pip install scikit-learn joblib torch transformers safetensors
+pip install -r requirements.txt
 ```
 
 ## 2. Generate test predictions
