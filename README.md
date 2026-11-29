@@ -1,0 +1,190 @@
+# SmartMail AI
+
+A controlled experiment comparing a fine-tuned **DistilBERT** classifier with a **Naive Bayes** baseline for email spam detection, built for an Introduction to Artificial Intelligence course project.
+
+**Research question:** on the same held-out email test set, does fine-tuned DistilBERT improve spam detection over a traditional Naive Bayes classifier, and is the improvement worth the added computational cost?
+
+The deliverables are reproducible Python code, measured results, and one Google Colab demo notebook. There is no frontend, backend, live mailbox access, or deployment. The full plan, contracts and ownership rules are in [`MASTER_PLAN.md`](MASTER_PLAN.md); [`SmartMail_AGENTS.md`](SmartMail_AGENTS.md) summarizes the rules for coding agents.
+
+## Project status
+
+| Component | Status |
+|---|---|
+| Frozen dataset split and manifest | Manifest and preparation scripts on `main` ([PR #6](https://github.com/aujawane/smartmail-ai/pull/6)); dataset archive not yet in shared storage |
+| Naive Bayes baseline | Code and validation experiments on `main`; serialized model not yet in shared storage |
+| DistilBERT checkpoint | Trained, verified and shared ([handoff](docs/distilbert_handoff.md)) |
+| DistilBERT ablation and explanations | On `main` ([analysis](docs/distilbert_analysis.md)) |
+| Shared evaluation and benchmark code | On `main` ([runbook](docs/evaluation_runbook.md)) |
+| Plots and demo notebook | In [PR #5](https://github.com/aujawane/smartmail-ai/pull/5) (open); notebook not yet executed |
+| Day 8 configuration freeze | Not yet recorded |
+| Final held-out test evaluation | **Not yet run.** No final comparison results exist. |
+
+## Team and contributions
+
+| Member | Responsibility | Main files |
+|---|---|---|
+| **Eduardo Valdovinos** | Dataset ingestion, cleaning, deduplication, splitting, manifest | `src/data/`, `data/processed/manifest.json`, [`data/HANDOFF.md`](data/HANDOFF.md) |
+| **Dion** | Naive Bayes baseline, vectorizer experiments, model serialization | `src/models/naive_bayes.py`, `src/experiments/baseline_experiments.py`, [`BASELINE_README.md`](BASELINE_README.md) |
+| **Aditya** | DistilBERT fine-tuning pipeline and checkpoint | `src/models/distilbert_train.py`, `configs/distilbert_base.json`, [`docs/distilbert_handoff.md`](docs/distilbert_handoff.md) |
+| **Srishti** | DistilBERT ablation, perturbation analysis, error cases | `src/experiments/distilbert_ablation.py`, `src/analysis/explainability.py`, [`docs/distilbert_analysis.md`](docs/distilbert_analysis.md) |
+| **Luis Meza** | Shared evaluation, test-set integrity, runtime benchmark | `src/evaluation/`, `tests/`, [`docs/evaluation_runbook.md`](docs/evaluation_runbook.md) |
+| **Madeline Cohen** | Figures and the final demo notebook | `src/visualization/plots.py`, `notebooks/final_demo.ipynb` (PR #5) |
+
+## Architecture
+
+```text
+SpamAssassin archives
+        │  src/data/ (Eduardo)            clean, deduplicate, group near-duplicates, split
+        ▼
+data/processed/{train,val,test}.csv  +  manifest.json (SHA256 per split)
+        │
+        ├── src/models/naive_bayes.py            (Dion)   ──┐
+        └── src/models/distilbert_train.py       (Aditya) ──┤  predict_spam_probability(texts) -> list[float]
+                                                            ▼
+              reports/predictions/<model>_<split>.csv   email_id,label,spam_probability,predicted_label
+                                                            │
+              src/evaluation/{predict,metrics,compare,benchmark}.py (Luis)
+                                                            ▼
+              reports/metrics/*.json, reports/benchmarks/*.json
+                                                            │
+              src/visualization/plots.py, notebooks/final_demo.ipynb (Madeline)
+```
+
+Both models implement the same interface, `predict_spam_probability(texts: list[str]) -> list[float]`, return the spam probability (label 1), and use a 0.5 decision threshold. Both are scored by the same evaluation code on the same test IDs.
+
+## Dataset
+
+- **Source:** [SpamAssassin public corpus](https://spamassassin.apache.org/old/publiccorpus/) (2002–2005), offered for spam-filter testing; message copyrights remain with the original senders.
+- **Schema:** `email_id` (string), `text` (`Subject: <subject>\nBody: <body>`), `label` (`1` = spam, `0` = legitimate).
+- **Version:** `data_version` `44e3694753a6`, seed 42. Exact duplicates are removed and near-duplicates (TF-IDF cosine ≥ 0.95) are grouped before a `StratifiedGroupKFold` split, so related emails stay in one split.
+
+| Split | Rows | Legitimate / spam |
+|---|---|---|
+| train | 4,731 | 3,286 / 1,445 |
+| val | 592 | 411 / 181 |
+| test | 592 | 411 / 181 |
+
+SHA256 hashes for every split are in [`data/processed/manifest.json`](data/processed/manifest.json). The CSVs are **not** committed to Git; obtain them from Eduardo's shared dataset archive and place them in `data/processed/`. Training and evaluation scripts refuse to run on files whose hashes do not match the manifest. The test split is reserved for the single final evaluation and is never used for training, tuning or model selection.
+
+## Models
+
+### Naive Bayes baseline (Dion)
+
+scikit-learn `CountVectorizer` or `TfidfVectorizer` feeding `MultinomialNB`. Eight settings (vectorizer × n-gram range × alpha) were fitted on train and compared on validation; the selected setting is a unigram `CountVectorizer` with `alpha=1.0`. See [`BASELINE_README.md`](BASELINE_README.md) and [`reports/baseline_experiments.csv`](reports/baseline_experiments.csv).
+
+### DistilBERT (Aditya)
+
+`distilbert/distilbert-base-uncased` (pinned revision), max length 256, learning rate 2e-5, batch size 8, 2 epochs, AdamW with weight decay 0.01, 10% warmup then linear decay, seed 42. The epoch with the highest validation spam F1 is kept; epoch 1 was selected. Download, checksums and loading instructions are in [`docs/distilbert_handoff.md`](docs/distilbert_handoff.md).
+
+### Validation results used for model selection
+
+These are **validation** numbers (592 emails, threshold 0.5). They were used to choose each model's configuration, so they are optimistic and are **not** the final comparison.
+
+| Model (selected configuration) | Accuracy | Spam precision | Spam recall | Spam F1 | False positive rate | TN / FP / FN / TP | Source |
+|---|---|---|---|---|---|---|---|
+| Naive Bayes (count, unigram, alpha 1.0) | 0.9747 | 0.9940 | 0.9227 | 0.9570 | 0.0024 | 410 / 1 / 14 / 167 | `reports/baseline_experiments.csv` |
+| DistilBERT (epoch 1) | 0.9814 | 0.9620 | 0.9779 | 0.9699 | 0.0170 | 404 / 7 / 4 / 177 | `history.json` in the checkpoint |
+
+`reports/metrics/naive_bayes_preliminary.json` contains owner-side preliminary numbers and is not the shared evaluation. `reports/metrics/example_metrics_MOCK.json` is a schema example containing invented values; never cite it.
+
+## Setup
+
+The project uses two separate environments because their `scikit-learn` versions are incompatible. Never install both files into one environment. Both were tested with Python 3.12.13 on macOS (Apple silicon).
+
+| Environment | File | Used for | Key pins |
+|---|---|---|---|
+| Model and evaluation | [`requirements.txt`](requirements.txt) | Naive Bayes, DistilBERT, evaluation, analysis, plots, tests in `tests/` | `scikit-learn` 1.8.0, `torch` 2.15.0, `transformers` 5.24.1 |
+| Data preparation | [`requirements-data.txt`](requirements-data.txt) | Eduardo's `src/data/` scripts and their tests | `pandas` 3.1.1, `scikit-learn` 1.9.1 (the versions recorded in the manifest) |
+
+```bash
+# Model and evaluation environment (most users only need this one)
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+# Data preparation environment (only to re-run or test src/data/), kept outside the repository
+python3.12 -m venv ~/.venvs/smartmail-data
+~/.venvs/smartmail-data/bin/pip install -r requirements-data.txt
+```
+
+`scikit-learn` and `joblib` in `requirements.txt` are pinned to the versions that serialized the Naive Bayes model; do not upgrade them without retraining and re-recording that artifact. Using the frozen CSVs does not require the data environment; the splits must not be regenerated. [`requirements-baseline.txt`](requirements-baseline.txt) is Dion's original Python 3.13 baseline-only environment.
+
+### Artifacts (not in Git)
+
+| Artifact | Location after setup | Source |
+|---|---|---|
+| `train.csv`, `val.csv`, `test.csv` | `data/processed/` | Eduardo's shared dataset archive (check hashes against the manifest) |
+| DistilBERT checkpoint | `models/distilbert/base_seed42/` | Google Drive link and SHA256 in [`docs/distilbert_handoff.md`](docs/distilbert_handoff.md) |
+| Naive Bayes model | `models/naive_bayes.joblib` | Dion (shared storage link and SHA256 pending) |
+
+Load only trusted `joblib` files: they are pickles and can execute code when loaded.
+
+## Usage
+
+Run every command from the repository root with the environment active.
+
+```bash
+# Naive Bayes: validation experiments and model export (Dion). After selecting on
+# validation it also reads test.csv to export test predictions; the shared evaluation
+# regenerates those predictions with src.evaluation.predict.
+python -m src.experiments.baseline_experiments --data-dir data/processed
+
+# DistilBERT: synthetic smoke test (no dataset needed), then full training (Aditya)
+python -m src.models.distilbert_train --smoke-test
+python -m src.models.distilbert_train --train data/processed/train.csv --val data/processed/val.csv \
+    --output models/distilbert/base_seed42 --seed 42 --max-length 256 --epochs 2 --batch-size 8
+
+# DistilBERT analysis on validation data (Srishti; supplement added during integration)
+python -m src.experiments.distilbert_ablation
+python -m src.analysis.explainability
+python -m src.analysis.validation_error_supplement
+```
+
+Loading either model for prediction:
+
+```python
+from src.models.distilbert_train import load_model as load_distilbert
+from src.models.naive_bayes import load_model as load_naive_bayes
+
+texts = ["Subject: Project meeting\nBody: Can we meet tomorrow at 3 pm?"]
+print(load_distilbert("models/distilbert/base_seed42").predict_spam_probability(texts))
+print(load_naive_bayes("models/naive_bayes.joblib").predict_spam_probability(texts))
+```
+
+## Evaluation
+
+The final evaluation follows [`docs/evaluation_runbook.md`](docs/evaluation_runbook.md) and runs **once**, after the Day 8 configuration freeze:
+
+1. Generate test predictions for both models (`src.evaluation.predict`, which checks the test file against the manifest).
+2. Compute accuracy, spam precision, recall and F1, macro F1, false positive rate and the confusion matrix with the same code for both models (`src.evaluation.metrics`).
+3. Confirm that both files cover the same test IDs and gold labels, and list disagreements (`src.evaluation.compare`).
+4. Benchmark inference on the same machine, emails and batch size (`src.evaluation.benchmark`); GPU timings are labeled and never compared directly with CPU timings.
+
+Tests use synthetic data only and never touch the dataset splits:
+
+```bash
+# Model and evaluation environment
+python -m pytest -q tests
+python -m src.models.distilbert_train --smoke-test
+
+# Data preparation environment
+~/.venvs/smartmail-data/bin/python -m unittest discover -s src/data -p 'test_*.py'
+```
+
+## Limitations
+
+- **Dataset age:** SpamAssassin mail is from 2002–2005 and may not represent modern email.
+- **Long emails:** DistilBERT keeps only the first 256 tokens; about 58–59% of training and validation emails are longer.
+- **Short emails:** DistilBERT gives high spam scores to several short legitimate emails; demo predictions on short modern messages should be read with caution.
+- **Small evaluation sets:** 592 validation and 592 test emails, one seed per model; differences of a few emails are within noise.
+- **Uncalibrated scores:** both models output probability estimates, not calibrated confidence; the 0.5 threshold was not tuned.
+- **Perturbation analysis:** word-masking results show sensitivity, not causal explanations.
+
+## Reproducibility
+
+- **Seeds:** 42 for the split, Naive Bayes and DistilBERT.
+- **Data integrity:** per-split SHA256 in the manifest, checked by the training, prediction and analysis scripts; the DistilBERT trainer and the validation analysis refuse to read `test.csv`.
+- **Configuration:** `configs/distilbert_base.json`; DistilBERT's command, versions, device, dataset hashes and Git commit are saved in `run_metadata.json` inside the checkpoint.
+- **Artifacts:** the DistilBERT archive, weights and every checkpoint file have published SHA256 checksums.
+- **Determinism:** GPU and MPS kernels are not bitwise deterministic; CPU and MPS DistilBERT probabilities differ by up to about 3e-6.
+- **Never committed:** dataset CSVs, model weights, `.env` files and credentials (see `.gitignore`).

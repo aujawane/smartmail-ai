@@ -23,3 +23,8 @@ Do not add it to training data or use it for reported results.
 Cleanup removed 131 exact repeats. All 581 detected near-duplicate pairs stay in one split.
 See reports/data_summary.json for counts and the duplicate rule's limitations.
 The Python scripts are still being reviewed locally.
+
+Dependencies: the scripts in src/data/ use requirements-data.txt (pandas 3.1.1, scikit-learn 1.9.1),
+in their own environment. The model and evaluation code uses requirements.txt, which pins
+scikit-learn 1.8.0 for the saved Naive Bayes model, so do not install both into one environment.
+Using the frozen CSVs does not require re-running these scripts.
