@@ -8,7 +8,7 @@ Run this **only after** Aditya, Dion and Srishti confirm their model settings ar
 |---|---|---|
 | `test.csv` (and `val.csv`) | Eduardo, shared storage | `data/processed/` |
 | `naive_bayes.joblib` | Dion, shared storage | `models/naive_bayes.joblib` |
-| DistilBERT checkpoint zip | Aditya, Drive link in `docs/distilbert_handoff.md` | extract to `models/distilbert/base_seed42/` |
+| DistilBERT checkpoint zip | Aditya, Drive link in `docs/distilbert_handoff.md` | `unzip <zip> -d models/distilbert/` (the zip already contains the `base_seed42/` folder) |
 | `src/models/naive_bayes.py` | Dion's branch (until merged) | `git checkout origin/feat/baseline-dion -- src/models/naive_bayes.py` |
 
 Verify the DistilBERT zip before extracting (expected hash is in the handoff doc):
