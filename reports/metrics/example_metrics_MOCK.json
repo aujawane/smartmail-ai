@@ -1,54 +1,69 @@
 {
   "schema_version": "1.0",
-  "model_name": "naive_bayes_MOCK",
   "is_mock": true,
-
-  "run": {
-    "timestamp": "2026-11-29T01:08:00Z",
-    "threshold": 0.5,
-    "model_reference": "MOCK - no real model was evaluated",
-    "predictions_file": "reports/predictions/naive_bayes_test_MOCK.csv",
-    "predictions_sha256": "MOCK-NOT-A-REAL-HASH"
-  },
-
-  "data": {
-    "split": "test",
-    "data_version": "MOCK",
-    "test_sha256": "MOCK-NOT-A-REAL-HASH",
-    "seed": 42,
-    "n_total": 100,
-    "n_spam": 40,
-    "n_legitimate": 60
-  },
-
+  "model": "naive_bayes_MOCK",
+  "split": "test",
+  "threshold": 0.5,
+  "count": 100,
+  "n_spam": 40,
+  "n_legitimate": 60,
+  "tp": 36,
+  "fp": 3,
+  "tn": 57,
+  "fn": 4,
   "confusion_matrix": {
     "tp": 36,
     "fp": 3,
     "tn": 57,
     "fn": 4
   },
-
-  "metrics": {
-    "accuracy":            { "value": 0.93,               "numerator": 93, "denominator": 100 },
-    "spam_precision":      { "value": 0.9230769230769231, "numerator": 36, "denominator": 39 },
-    "spam_recall":         { "value": 0.9,                "numerator": 36, "denominator": 40 },
-    "spam_f1":             { "value": 0.9113924050632911, "numerator": 72, "denominator": 79 },
-    "false_positive_rate": { "value": 0.05,               "numerator": 3,  "denominator": 60 },
-    "macro_f1": {
-      "value": 0.9267705826969348,
-      "spam_f1": 0.9113924050632911,
-      "legitimate_f1": 0.9421487603305785
+  "accuracy": 0.93,
+  "spam_precision": 0.9230769230769231,
+  "spam_recall": 0.9,
+  "spam_f1": 0.9113924050632911,
+  "legitimate_f1": 0.9421487603305785,
+  "macro_f1": 0.9267705826969348,
+  "false_positive_rate": 0.05,
+  "metric_details": {
+    "accuracy": {
+      "numerator": 93,
+      "denominator": 100
+    },
+    "spam_precision": {
+      "numerator": 36,
+      "denominator": 39
+    },
+    "spam_recall": {
+      "numerator": 36,
+      "denominator": 40
+    },
+    "spam_f1": {
+      "numerator": 72,
+      "denominator": 79
+    },
+    "legitimate_f1": {
+      "numerator": 114,
+      "denominator": 121
+    },
+    "false_positive_rate": {
+      "numerator": 3,
+      "denominator": 60
+    },
+    "macro_f1": "mean of spam_f1 and legitimate_f1"
+  },
+  "data_version": "MOCK",
+  "seed": 42,
+  "run": {
+    "evaluated_at": "MOCK",
+    "predictions_file": "MOCK - no real model was evaluated",
+    "predictions_sha256": "MOCK-NOT-A-REAL-HASH",
+    "checks": {
+      "schema": true,
+      "manifest_counts": false,
+      "exact_ids_and_labels": false
     }
   },
-
   "environment": {
-    "python_version": "3.12.3",
-    "os": "Linux (WSL)",
-    "device": "cpu",
-    "libraries": {
-      "numpy": "MOCK",
-      "pandas": "MOCK",
-      "scikit-learn": "MOCK"
-    }
+    "python": "MOCK"
   }
 }
