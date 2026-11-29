@@ -1,0 +1,17 @@
+# Raw corpora and frozen split CSVs live in shared storage, not Git.
+# data/processed/manifest.json stays trackable.
+data/raw/
+data/processed/*.csv
+
+# Model artifacts (anchored so src/models/ source code stays tracked)
+/models/
+checkpoints/
+
+# Secrets and environments
+.env
+.venv/
+
+# Python / notebook artifacts
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
