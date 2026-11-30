@@ -8,6 +8,8 @@
 
 **Exception (29 November 2026):** Because of the deadline, Aditya, as integration owner, authorized the final evaluation to proceed without waiting for these confirmations (Section 10). The confirmations are still outstanding; none is claimed or inferred. The exception changes no model, dataset or evaluation safeguard.
 
+**Official evaluation (29 November 2026):** The evaluation was run once under this exception, on Aditya's Mac, from 20:18 to 20:22 PST at commit `549574a`. Every safeguard passed. Section 10 records the run and the confirmation status at the time of the run. Luis's confirmation arrived before the run; Dion's, Srishti's and Eduardo's were not verified.
+
 ---
 
 ## 1. Frozen Configurations
@@ -291,6 +293,92 @@ The Section 7 table is unchanged and remains the record of confirmations.
 
 **Confirmations received later.** Record each one below the Section 7 table as instructed there, with its date and whether it arrived before or after the evaluation. If a teammate later disputes an artifact, the dataset version or the evaluation contract, record the objection next to the results. Do not rerun the evaluation or replace its results. Any change would be a new experiment under Section 6, reported separately.
 
-**Evaluation run under this exception:** not yet run. When it runs, record here:
-- who ran it, the date and the repository commit;
-- a statement that both CPU benchmarks ran on the same Mac, naming the machine model. The benchmark JSON files cannot prove this on their own.
+The text above is the exception as recorded at 17:25 PST on 29 November 2026, before the run. It is kept unchanged.
+
+### Confirmation status at the time of the run (29 November 2026, 20:18 PST)
+
+| Person | Status when the evaluation ran | Evidence |
+|---|---|---|
+| Luis | **Received** at 17:26 PST, before the run. Scope is quoted below. | [Comment on PR #9](https://github.com/aujawane/smartmail-ai/pull/9#issuecomment-7266134412) |
+| Dion | **Not verified.** Aditya reports a group chat screenshot that contains the final Naive Bayes configuration and artifact confirmation. The sender's identity has not been established from evidence recorded here, so it is not attributed to Dion. | Screenshot not attached to this record |
+| Srishti | **Not received.** No verifiable confirmation. | None |
+| Eduardo | **Not received.** No verifiable confirmation. | None |
+
+The integration owner exception covered the three missing confirmations. No approval is inferred from silence. The Section 7 table is unchanged. Luis's own record of his confirmation is in his separate branch `docs/luis-freeze-confirmation` ([PR #14](https://github.com/aujawane/smartmail-ai/pull/14)). It is preserved for later reconciliation and was not merged or edited here.
+
+**Luis's confirmation, quoted in full from the PR #9 comment:**
+
+> Luis (evaluation owner) confirms the evaluation contract and test-set integrity in docs/final_model_freeze.md, Sections 6–9: no further tuning after the freeze, the preliminary Naive Bayes test outputs are preserved and disclosed, and the official test evaluation runs once via docs/evaluation_runbook.md with every STOP check enforced. Test-set exposure so far: on 28 November I opened test.csv once to check text format and email length (including the spam share of short emails). No model was run on the test set, and no predictions or metrics were produced. I have not run the official evaluation.
+
+**Disclosure: test-label inspection.** On 28 November, before the official evaluation, Luis looked at `test.csv`, including test labels: he checked the spam share of short emails. As he states, no model was run on the test set at that time and no predictions or metrics were produced. Luis does not own either model.
+
+Three things are not established:
+- the time of day of the inspection;
+- whether anything he observed reached the model owners;
+- how it relates to Dion's preliminary test outputs (Section 8).
+
+Neither model was changed after the freeze, and the official Naive Bayes predictions are identical to the preliminary file. MASTER_PLAN section 4.3 says no one examines test labels to design features or tune a model. This inspection must be disclosed in the final report together with the outstanding confirmations.
+
+### Official evaluation run record
+
+| Item | Value |
+|---|---|
+| Operator | Aditya (integration owner). The commands were executed on Aditya's Mac by an AI coding agent (Cursor) at his direction. |
+| Not involved | Luis did not run, supervise or review this evaluation. No teammate approved the run. |
+| Date | 29 November 2026, 20:18:34 to 20:22:11 PST (30 November 2026, 04:18:34 to 04:22:11 UTC) |
+| Repository commit | `549574aca2e2148f78965af2b710ea36e6b1f3b5` (`main`, PR #13), branch `results/official-evaluation`, no tracked changes besides `.DS_Store` |
+| Machine | MacBook Air (MacBookAir10,1, model number MGN73LL/A), Apple M1, 8 cores (4 performance and 4 efficiency), 8 GB, macOS 15.5 |
+| Environment | `.venv`: Python 3.12.13, scikit-learn 1.8.0, joblib 1.5.3, torch 2.15.0, transformers 5.24.1 |
+| Benchmarks | Both CPU benchmarks ran back to back in the same session on this Mac, at batch size 16 with 2 warm-up passes and 5 timed passes over the 592 test emails. DistilBERT used 4 torch threads. |
+| Runs | The test set was evaluated once. No command failed and nothing was rerun. |
+
+**Safeguards (all passed).**
+
+Before any test labels were read:
+- **Artifact checksums:**
+  - the DistilBERT archive SHA256 matched;
+  - the extracted checkpoint was verified in place, without unzipping, and its `SHA256SUMS` was identical to the archive copy;
+  - all 8 checkpoint files matched;
+  - the Naive Bayes model SHA256 matched before loading.
+- **Dataset checksums:** `test.csv` and `val.csv` matched the manifest.
+- **Frozen configurations:** DistilBERT epoch 1, threshold 0.5, max length 256, seed 42, data version `44e3694753a6`; Naive Bayes unigram `CountVectorizer` with `MultinomialNB` alpha 1.0.
+- **Preliminary files:** Dion's preliminary files were unchanged.
+- **Output folder:** `reports/predictions/official/` did not exist.
+- **Validation reproduction:** Naive Bayes reproduced its saved validation predictions exactly. DistilBERT on CPU matched within 2.86e-6 with identical labels.
+
+During the run:
+- **Thresholds:** both models predicted at their frozen threshold of 0.5 with no override, 592 rows each.
+- **Naive Bayes cross-check:** the official predictions are identical to Dion's preliminary `naive_bayes_test.csv` (maximum probability difference 0).
+- **Scoring checks:** both metrics reports passed the schema, manifest-count and exact-ID-and-label checks.
+- **Paired comparison:** passed on 592 identical test IDs.
+- **Benchmark settings:** matched on device, email count, batch size, warm-up passes and timed passes.
+- **Preliminary files:** still unchanged at the end.
+
+After the run, every output was independently recomputed from the prediction files and the frozen `test.csv`:
+- Identical test IDs and gold labels in both models' predictions.
+- Confusion matrices and metrics in agreement with the prediction files.
+- 592 emails in each prediction file.
+- `is_mock: false` throughout.
+- Paired counts and the 17 disagreement rows consistent with both models' predictions.
+
+No model, threshold, dataset or preliminary file was changed. No training or tuning took place.
+
+**Outputs (SHA256):**
+
+| File | SHA256 |
+|---|---|
+| `reports/predictions/official/naive_bayes_test.csv` | `6a84379133b1cdcf483543d43d8a55a87425afdfbdef47d756ddf50a8c2e4ae3` |
+| `reports/predictions/official/distilbert_test.csv` | `5b346653597341be051bf0e350ee9dc6a2ba29ba533c2f039baf2f99b0c0fa87` |
+| `reports/metrics/naive_bayes.json` | `85b3021ede601f3a5be1b49b07a6443b4aa0f05407405c2a77f691b04cf51a83` |
+| `reports/metrics/distilbert.json` | `c2cf29dfbbfca5a5d58858a31135b8a5e030a7875553e2538bf3e4d8d3611979` |
+| `reports/metrics/paired_comparison.json` | `dd37b3420816a323f644dd5fe3626d559dabc152e624ff38e50d96eb833bc40d` |
+| `reports/analysis/model_disagreements.csv` | `590f10bf05de0dc4ebc4589b5170b7981f17b4eb68f7a3e329b7e339a0c918f8` |
+| `reports/benchmarks/naive_bayes_cpu.json` | `c529930e068584834d7495ac698dd8818e45cb3350f9fddf5ea78e03cf8c2133` |
+| `reports/benchmarks/distilbert_cpu.json` | `fba7a1b53198eaa7966358fcbb882bdca0287a1dc461bd0c98a8e0591337c106` |
+
+**Required disclosures for every final report:**
+- The evaluation ran under this exception.
+- Dion's, Srishti's and Eduardo's confirmations were not verified when it ran.
+- Luis inspected test labels on 28 November, as described above.
+- Dion's preliminary test outputs existed before the freeze (Section 8).
+- The results must not motivate any further tuning (Section 6).

@@ -1,0 +1,12 @@
+{
+  "models": [
+    "naive_bayes",
+    "distilbert"
+  ],
+  "n_emails": 592,
+  "both_correct": 575,
+  "both_wrong": 0,
+  "only_naive_bayes_correct": 7,
+  "only_distilbert_correct": 10,
+  "note": "Counts of emails, from the same test IDs for both models."
+}

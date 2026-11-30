@@ -5,7 +5,11 @@ Run this **once**, and only after both of these are true:
 - The model configuration freeze is recorded in [`final_model_freeze.md`](final_model_freeze.md). Aditya, the integration owner, recorded it on 29 November 2026.
 - The confirmations listed in Section 7 of that file have been recorded: Dion, Srishti, Luis and Eduardo.
 
-**Integration owner exception (29 November 2026).** Aditya, the integration owner, waived the second condition for this run because of the deadline. Section 10 of [`final_model_freeze.md`](final_model_freeze.md) records the exception. The confirmations from Dion, Srishti, Luis and Eduardo are still outstanding and are not approvals. The exception removes only the confirmation condition:
+**Integration owner exception (29 November 2026).** Aditya, the integration owner, waived the second condition for this run because of the deadline. Section 10 of [`final_model_freeze.md`](final_model_freeze.md) records the exception. When the evaluation ran (29 November 2026, 20:18 PST):
+- Luis's confirmation of the evaluation contract and test-set integrity had been received.
+- Dion's, Srishti's and Eduardo's confirmations had not been verified. The exception covered them, and they are not approvals.
+
+The exception removes only the confirmation condition:
 - Every step, check and STOP in this runbook still applies.
 - The models, dataset and thresholds stay frozen.
 - The test set is evaluated once.
@@ -241,9 +245,11 @@ git add reports/predictions/official/naive_bayes_test.csv reports/predictions/of
         reports/metrics/naive_bayes.json reports/metrics/distilbert.json reports/metrics/paired_comparison.json \
         reports/benchmarks/naive_bayes_cpu.json reports/benchmarks/distilbert_cpu.json \
         reports/analysis/model_disagreements.csv
-git commit -m "Luis: final held-out evaluation and benchmarks"
+git commit -m "results: official held-out comparison and CPU benchmarks"
 git push
 ```
+
+Record who actually ran the evaluation in the freeze record, not in the commit message.
 
 Tell Madeline the real files are ready (Day 10 handoff) and point her to `reports/metrics/` and `reports/benchmarks/`.
 

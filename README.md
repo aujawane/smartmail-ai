@@ -16,8 +16,8 @@ The deliverables are reproducible Python code, measured results, and one Google 
 | DistilBERT ablation and explanations | On `main` ([analysis](docs/distilbert_analysis.md)); five explained examples, two synthetic and three real validation errors ([supplement](docs/distilbert_explained_examples.md)) |
 | Shared evaluation and benchmark code | On `main` ([runbook](docs/evaluation_runbook.md)) |
 | Plots and demo notebook | On `main` ([PR #5](https://github.com/aujawane/smartmail-ai/pull/5)). Colab smoke test by Aditya passed on 29 November 2026 (see [Colab trial](#colab-trial-29-november-2026)); the complete final run with official results and Madeline's confirmation are pending |
-| Model configuration freeze | Recorded by Aditya (integration owner) on 29 November 2026 in [`docs/final_model_freeze.md`](docs/final_model_freeze.md). Confirmations from Dion, Srishti, Luis and Eduardo requested but not yet received. |
-| Final held-out test evaluation | **Not yet run.** No final comparison results exist. On 29 November 2026 Aditya, as integration owner, authorized it to proceed without the outstanding confirmations because of the deadline ([exception](docs/final_model_freeze.md#10-integration-owner-evaluation-exception)). All runbook safeguards still apply. |
+| Model configuration freeze | Recorded by Aditya (integration owner) on 29 November 2026 in [`docs/final_model_freeze.md`](docs/final_model_freeze.md). Luis confirmed the evaluation contract and test-set integrity ([PR #9 comment](https://github.com/aujawane/smartmail-ai/pull/9#issuecomment-7266134412)). Confirmations from Dion, Srishti and Eduardo were not verified when the evaluation ran. |
+| Final held-out test evaluation | **Run once** on 29 November 2026 under the integration owner [exception](docs/final_model_freeze.md#10-integration-owner-evaluation-exception), on Aditya's Mac, with every runbook safeguard passing. Results are in `reports/metrics/`, `reports/benchmarks/` and `reports/predictions/official/`. The run record and required disclosures, including Luis's 28 November inspection of test labels, are in Section 10 of the freeze record. |
 
 ## Team and contributions
 
@@ -76,9 +76,31 @@ scikit-learn `CountVectorizer` or `TfidfVectorizer` feeding `MultinomialNB`. Eig
 
 `distilbert/distilbert-base-uncased` (pinned revision), max length 256, learning rate 2e-5, batch size 8, 2 epochs, AdamW with weight decay 0.01, 10% warmup then linear decay, seed 42. The epoch with the highest validation spam F1 is kept; epoch 1 was selected. Download, checksums and loading instructions are in [`docs/distilbert_handoff.md`](docs/distilbert_handoff.md).
 
+### Official held-out test results
+
+These are the **official test-set** results: 592 emails (411 legitimate, 181 spam), threshold 0.5. They come from the single evaluation run on 29 November 2026 ([run record](docs/final_model_freeze.md#official-evaluation-run-record)). Both models were scored on the same test IDs by the same code.
+
+| Model | Accuracy | Spam precision | Spam recall | Spam F1 | Macro F1 | False positive rate | TN / FP / FN / TP |
+|---|---|---|---|---|---|---|---|
+| Naive Bayes | 0.9831 | 0.9831 (174/177) | 0.9613 (174/181) | 0.9721 | 0.9800 | 0.0073 (3/411) | 408 / 3 / 7 / 174 |
+| DistilBERT | 0.9882 | 0.9677 (180/186) | 0.9945 (180/181) | 0.9809 | 0.9862 | 0.0146 (6/411) | 405 / 6 / 1 / 180 |
+
+Sources: [`reports/metrics/naive_bayes.json`](reports/metrics/naive_bayes.json), [`reports/metrics/distilbert.json`](reports/metrics/distilbert.json) and [`reports/metrics/paired_comparison.json`](reports/metrics/paired_comparison.json).
+
+- **Paired comparison:** both models were correct on 575 emails and both wrong on none. Only Naive Bayes was correct on 7 (6 legitimate emails that DistilBERT flagged and 1 spam it missed). Only DistilBERT was correct on 10 (7 spam that Naive Bayes missed and 3 legitimate emails it flagged). The 17 disagreements are listed in [`reports/analysis/model_disagreements.csv`](reports/analysis/model_disagreements.csv).
+- **Not statistically significant:** DistilBERT's higher accuracy (3 more correct emails out of 592) is **not** statistically significant. An exact two-sided McNemar test on the 17 disagreements (10 versus 7) gives p = 0.63. The results do not show that DistilBERT is better at this sample size.
+- **Error trade-off:** DistilBERT misses fewer spam emails (1 versus 7) but flags twice as many legitimate emails as spam (6 versus 3).
+- **CPU cost:** on the same Mac CPU (Apple M1 MacBook Air, batch size 16, 2 warm-up and 5 timed passes over the 592 test emails), the median time per email was 0.121 ms for Naive Bayes (about 8,247 emails per second) and 40.96 ms for DistilBERT (about 24 per second). DistilBERT is about 340 times slower on CPU ([`reports/benchmarks/`](reports/benchmarks/)).
+- **Disclosures:**
+  - The evaluation ran under the integration owner exception. When it ran, only Luis's confirmation had been received; Dion's, Srishti's and Eduardo's were not verified.
+  - On 28 November, before the evaluation, Luis inspected `test.csv`, including the spam share of short emails. He ran no model and produced no predictions or metrics.
+  - Dion's preliminary Naive Bayes test outputs existed before the freeze. The official Naive Bayes predictions are identical to them.
+
+  See [Section 10 of the freeze record](docs/final_model_freeze.md#10-integration-owner-evaluation-exception).
+
 ### Validation results used for model selection
 
-These are **validation** numbers (592 emails, threshold 0.5). They were used to choose each model's configuration, so they are optimistic and are **not** the final comparison.
+These are **validation** numbers (592 emails, threshold 0.5). They were used to choose each model's configuration, so they are optimistic and are **not** the final comparison; the official test results are above.
 
 | Model (selected configuration) | Accuracy | Spam precision | Spam recall | Spam F1 | False positive rate | TN / FP / FN / TP | Source |
 |---|---|---|---|---|---|---|---|
@@ -183,12 +205,12 @@ Not yet established:
 The final evaluation follows [`docs/evaluation_runbook.md`](docs/evaluation_runbook.md) and runs **once**, after the model configuration freeze in [`docs/final_model_freeze.md`](docs/final_model_freeze.md).
 
 **Evaluation exception (29 November 2026).** The plan also requires the teammate confirmations listed in the freeze record before the evaluation. Aditya, the integration owner, waived that requirement because of the deadline ([Section 10](docs/final_model_freeze.md#10-integration-owner-evaluation-exception)):
-- The confirmations from Dion, Srishti, Luis and Eduardo were requested but have not been received. None is claimed.
+- When the evaluation ran, Luis's confirmation had been received. Dion's, Srishti's and Eduardo's had not been verified, and none of theirs is claimed. Luis also disclosed that on 28 November he inspected `test.csv`, including the spam share of short emails, without running any model.
 - Only the confirmation requirement is removed.
 - The frozen models, dataset and thresholds cannot change, and every check and STOP in the runbook remains mandatory.
 - The test set is evaluated once, and the results must not lead to any tuning.
 - Dion's preliminary test outputs stay unchanged.
-- Any report of the final results must disclose the outstanding confirmations.
+- Any report of the final results must disclose the outstanding confirmations and Luis's earlier inspection of test labels.
 
 The evaluation steps are:
 
