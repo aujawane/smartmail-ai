@@ -1,9 +1,12 @@
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
-from src.analysis.explained_examples import (SIGNATURE, SYNTHETIC_CHECKS, VALIDATION_CASES, main,
-                                             masking_table, recheck_synthetic, redact_signature)
+from src.analysis import explained_examples, report_privacy
+from src.analysis.explained_examples import (SYNTHETIC_CHECKS, VALIDATION_CASES, main,
+                                             masking_table, recheck_synthetic)
+from src.analysis.report_privacy import SIGNATURE, private_words
 
 
 def toy_predict(texts):
@@ -52,15 +55,48 @@ def test_synthetic_recheck_compares_with_reported_scores():
     assert not any(r["matches_reported"] for r in shifted)
 
 
-def test_redacts_only_the_last_visible_word_and_keeps_its_measurement():
-    text = "Subject: hello\nBody: please reply. Alice\nhidden tail"
-    _, rows = masking_table(toy_predict, text, len(text), label=0)
-    redacted = redact_signature(text, text.index("hidden") - 1, rows)
-    words = [r["word"] for r in redacted]
-    assert "alice" not in words and words.count(SIGNATURE) == 1
-    assert "hidden" in words and "please" in words
-    original = next(r for r in rows if r["word"] == "alice")
-    assert next(r for r in redacted if r["word"] == SIGNATURE) == {**original, "word": SIGNATURE}
+def test_private_words_is_the_last_visible_word_of_signed_cases_only():
+    signed = next(iter(report_privacy.SIGNED_CASES))
+    assert private_words(signed, ["please", "reply", "Zed"]) == {"zed"}
+    assert private_words("other/case", ["please", "reply", "Zed"]) == frozenset()
+    assert private_words(signed, []) == frozenset()
+
+
+class FakeModel:
+    max_length = 256
+    threshold = 0.5
+
+    @staticmethod
+    def tokenizer(text, **kwargs):
+        return {"input_ids": text.split(), "offset_mapping": [(0, len(text))]}
+
+    @staticmethod
+    def predict_spam_probability(texts):
+        return [0.9 - 0.5 * ("please" not in t) - 0.1 * ("Zed" not in t) for t in texts]
+
+
+def test_masking_report_shows_the_sign_off_as_signature_with_its_measurement(tmp_path, monkeypatch):
+    ids = ("case/signed", "case/unsigned")
+    text = "Subject: Hi\nBody: please reply. Zed"
+    pd.DataFrame({"email_id": ids, "text": text, "label": 0}).to_csv(tmp_path / "val.csv", index=False)
+    pd.DataFrame({"email_id": ids, "label": 0, "predicted_label": 1, "spam_probability": 0.9}).to_csv(
+        tmp_path / "preds.csv", index=False)
+    monkeypatch.setattr(explained_examples, "VALIDATION_CASES", ids)
+    monkeypatch.setattr(report_privacy, "SIGNED_CASES", frozenset({"case/signed"}))
+    monkeypatch.setattr(explained_examples, "verify_val", lambda path: None)
+    monkeypatch.setattr(explained_examples, "load_split",
+                        lambda path: pd.read_csv(path, dtype={"email_id": str}))
+    monkeypatch.setattr(explained_examples, "load_model", lambda *a, **k: FakeModel())
+    output = tmp_path / "masking.csv"
+    main(["--val", str(tmp_path / "val.csv"), "--predictions", str(tmp_path / "preds.csv"),
+          "--masking-output", str(output), "--recheck-output", str(tmp_path / "recheck.csv")])
+    report = pd.read_csv(output)
+    signed = report[report["email_id"] == "case/signed"].drop(columns="email_id").reset_index(drop=True)
+    unsigned = report[report["email_id"] == "case/unsigned"].drop(columns="email_id").reset_index(drop=True)
+    assert list(signed["word"]) == ["please", SIGNATURE, "reply"]
+    assert list(unsigned["word"]) == ["please", "zed", "reply"]
+    pd.testing.assert_frame_equal(signed.drop(columns="word"), unsigned.drop(columns="word"))
+    assert signed.loc[1, "change"] == pytest.approx(-0.1)
 
 
 def test_cases_are_distinct_validation_ids():

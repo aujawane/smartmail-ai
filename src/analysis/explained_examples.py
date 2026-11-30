@@ -25,8 +25,8 @@ from typing import Callable
 
 import pandas as pd
 
-from src.analysis.validation_error_supplement import (FIELD_LABELS, MASK, WORD_PATTERN,
-                                                      mask_word, verify_val)
+from src.analysis.report_privacy import display_word, private_words
+from src.analysis.validation_error_supplement import MASK, mask_word, verify_val, visible_words
 from src.models.distilbert_train import load_model, load_split
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -42,10 +42,6 @@ VALIDATION_CASES = (
     "20050311_spam_2/01337.e490c19d9987a1532dd2e8f1a2e76fdc",
     "20050311_spam_2/00047.3c90d41f59137916d6b80e6f8e16ccba",
 )
-# Cases whose last visible word is the sender's personal sign-off; it is written to the
-# CSV as SIGNATURE so the name is not republished. The measurement itself is unchanged.
-SIGNED_CASES = {"20030228_easy_ham/00377.6adf708637c5f1dac1822d80ad0a5740"}
-SIGNATURE = "[signature]"
 
 MEETING = "Subject: Project meeting\nBody: Can we meet tomorrow at 3 pm to discuss the assignment?"
 PRIZE = "Subject: Free prize\nBody: Click now to claim your reward."
@@ -70,8 +66,7 @@ def masking_table(predict: Callable[[list[str]], list[float]], text: str, visibl
     Returns the unmasked spam probability and one row per word, sorted by how far
     masking moves the score toward the true label (down for legitimate, up for spam).
     """
-    content = FIELD_LABELS.sub("", text[:visible_end])
-    words = sorted({w.lower() for w in WORD_PATTERN.findall(content)})
+    words = sorted({w.lower() for w in visible_words(text, visible_end)})
     masked_texts = [mask_word(text, w, visible_end) for w in words]
     scores = predict([text] + masked_texts)
     base = float(scores[0])
@@ -91,12 +86,6 @@ def masking_table(predict: Callable[[list[str]], list[float]], text: str, visibl
         })
     rows.sort(key=lambda r: (-r["shift_toward_correct_label"], r["word"]))
     return base, rows
-
-
-def redact_signature(text: str, visible_end: int, rows: list[dict]) -> list[dict]:
-    """Replace the last visible word (the sender's sign-off) with SIGNATURE in the rows."""
-    signature = WORD_PATTERN.findall(FIELD_LABELS.sub("", text[:visible_end]))[-1].lower()
-    return [{**row, "word": SIGNATURE} if row["word"] == signature else row for row in rows]
 
 
 def recheck_synthetic(predict: Callable[[list[str]], list[float]]) -> list[dict]:
@@ -159,8 +148,7 @@ def main(argv: list[str] | None = None) -> int:
         if abs(base - float(saved["spam_probability"])) > TOLERANCE:
             raise SystemExit(f"{email_id}: recomputed probability {base} differs from the saved "
                              f"{saved['spam_probability']}")
-        if email_id in SIGNED_CASES:
-            table = redact_signature(text, visible_end, table)
+        private = private_words(email_id, visible_words(text, visible_end))
         for row in table:
             rows.append({
                 "email_id": email_id,
@@ -169,6 +157,7 @@ def main(argv: list[str] | None = None) -> int:
                 "error_type": "false_positive" if label == 0 else "false_negative",
                 "spam_probability": float(saved["spam_probability"]),
                 **row,
+                "word": display_word(row["word"], private),
             })
 
     args.masking_output.parent.mkdir(parents=True, exist_ok=True)
