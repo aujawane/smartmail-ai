@@ -79,7 +79,7 @@ def test_notebook_is_valid_and_has_no_saved_outputs():
 
 def test_no_feature_branch_or_mock_dependencies():
     text = NOTEBOOK.read_text(encoding="utf-8")
-    for stale in ("feat/", "FROM_BRANCHES", "make_mock", "Sristi"):
+    for stale in ("feat/", "FROM_BRANCHES", "make_mock", "Sristi", "no public download link"):
         assert stale not in text, stale
 
 
@@ -90,7 +90,7 @@ def test_setup_configuration():
     assert settings["DISTILBERT_ZIP_SHA256"] == (
         "f0077f555a129d2c1f86c167d1f01af3d6be2c14e44c28074c34d1b7187020b8")
     assert settings["NAIVE_BAYES_SHA256"] == NB_SHA256
-    assert settings["NAIVE_BAYES_DRIVE_ID"] == ""
+    assert settings["NAIVE_BAYES_DRIVE_ID"] == "13XP6y6Ss-Ekn7LS3rNkimSXNQjUuJS-y"
     assert settings["REQUIRE_BOTH_MODELS"] is True
     source = cell_with(SETUP)
     assert 'Path("models/distilbert/base_seed42")' in source

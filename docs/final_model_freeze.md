@@ -78,7 +78,8 @@ Verify them with `cd models/distilbert/base_seed42 && shasum -a 256 -c SHA256SUM
 
 | Item | Value |
 |---|---|
-| Location | `models/naive_bayes.joblib`, outside Git. There is no shared download link in the repository yet. |
+| Location | `models/naive_bayes.joblib`, outside Git |
+| Download | Dion's [Google Drive link](https://drive.google.com/file/d/13XP6y6Ss-Ekn7LS3rNkimSXNQjUuJS-y/view), added to this record on 29 November 2026. The frozen SHA256 below is unchanged; check it after every download, before loading. |
 | Size | 802,664 bytes |
 | SHA256 | `fbcf11d0251e05d6d08240dbe7005fde69fa2887928726798c75f06cea20a567` |
 
@@ -228,7 +229,7 @@ The Naive Bayes selection rule is mechanical and uses validation only. The Disti
 
 1. Dion and Srishti confirm their freezes and Luis accepts the evaluation contract (Section 7). The runbook requires this before any test-set run.
 2. Eduardo confirms the dataset version (Section 7).
-3. Luis obtains `models/naive_bayes.joblib` from Dion and checks SHA256 `fbcf11d0251e05d6d08240dbe7005fde69fa2887928726798c75f06cea20a567` **before loading it**, because joblib files can run code.
+3. Luis downloads `models/naive_bayes.joblib` from Dion's Google Drive link (Section 2) and checks SHA256 `fbcf11d0251e05d6d08240dbe7005fde69fa2887928726798c75f06cea20a567` **before loading it**, because joblib files can run code.
 4. Luis downloads the DistilBERT archive, checks its SHA256, extracts it to `models/distilbert/`, and runs `shasum -a 256 -c SHA256SUMS`.
 5. `data/processed/test.csv` matches SHA256 `8c12333f…e001`. `src.evaluation.predict` refuses to run otherwise.
 6. Luis creates one environment from `requirements.txt` (verified with Python 3.12.13; scikit-learn 1.8.0 matches the serialized Naive Bayes model). Do not upgrade scikit-learn or joblib.
