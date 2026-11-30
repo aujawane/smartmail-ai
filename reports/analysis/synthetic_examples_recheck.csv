@@ -1,0 +1,9 @@
+example,source,perturbation,original_spam_probability,perturbed_spam_probability,change,reported_original,reported_perturbed,matches_reported
+Project meeting,synthetic (not from the dataset),remove 'Project',0.9818456172943115,0.9869605302810669,0.005114912986755371,0.981846,0.986961,True
+Project meeting,synthetic (not from the dataset),replace 'assignment' with 'project',0.9818456172943115,0.9868211150169373,0.004975497722625732,0.981846,0.986821,True
+Project meeting,synthetic (not from the dataset),mask 'Project',0.9818456172943115,0.835093080997467,-0.14675253629684448,0.981846,0.835093,True
+Project meeting,synthetic (not from the dataset),mask 'assignment',0.9818456172943115,0.925445556640625,-0.05640006065368652,0.981846,0.925446,True
+Free prize,synthetic (not from the dataset),remove 'Free',0.9970898032188416,0.9970191717147827,-7.063150405883789e-05,0.99709,0.997019,True
+Free prize,synthetic (not from the dataset),mask 'Free',0.9970898032188416,0.9913569688796997,-0.005732834339141846,0.99709,0.991357,True
+Free prize,synthetic (not from the dataset),mask 'Click',0.9970898032188416,0.9958301186561584,-0.0012596845626831055,0.99709,0.99583,True
+Free prize,synthetic (not from the dataset),mask 'reward',0.9970898032188416,0.9941520094871521,-0.002937793731689453,0.99709,0.994152,True

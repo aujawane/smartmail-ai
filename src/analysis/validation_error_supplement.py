@@ -24,6 +24,7 @@ from typing import Callable
 
 import pandas as pd
 
+from src.analysis.report_privacy import display_word, private_words
 from src.models.distilbert_train import (DatasetVerificationError, load_model, load_split,
                                          sha256_file)
 
@@ -54,12 +55,20 @@ def mask_word(text: str, word: str, visible_end: int) -> str:
     return masked + text[visible_end:]
 
 
+def visible_words(text: str, visible_end: int) -> list[str]:
+    """Words before ``visible_end`` in order, excluding the ``Subject:``/``Body:`` labels."""
+    return WORD_PATTERN.findall(FIELD_LABELS.sub("", text[:visible_end]))
+
+
+def format_top_words(top: list[tuple[str, float]], private: frozenset[str] = frozenset()) -> str:
+    return "; ".join(f"{display_word(w, private)}:{s:+.4f}" for w, s in top)
+
+
 def word_sensitivity(predict: Callable[[list[str]], list[float]], text: str, visible_end: int,
                      label: int, threshold: float = 0.5, top_k: int = 3) -> dict:
     """Mask each visible word once and rank words by how far masking moves the score
     toward the true label (down for legitimate mail, up for spam)."""
-    content = FIELD_LABELS.sub("", text[:visible_end])
-    words = sorted({w.lower() for w in WORD_PATTERN.findall(content)})
+    words = sorted({w.lower() for w in visible_words(text, visible_end)})
     scores = predict([text] + [mask_word(text, w, visible_end) for w in words])
     base = scores[0]
     shifts = [(w, (s - base) if label == 1 else (base - s)) for w, s in zip(words, scores[1:])]
@@ -119,6 +128,7 @@ def main(argv: list[str] | None = None) -> int:
         visible_end = max(end for _, end in offsets)
         result = word_sensitivity(model.predict_spam_probability, row.text, visible_end,
                                   int(row.label), model.threshold, args.top_k)
+        private = private_words(row.email_id, visible_words(row.text, visible_end))
         rows.append({
             "email_id": row.email_id,
             "label": int(row.label),
@@ -130,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
             "n_tokens": n_tokens,
             "truncated": n_tokens > model.max_length,
             "words_tested": result["words_tested"],
-            "top_words_toward_correct_label": "; ".join(f"{w}:{s:+.4f}" for w, s in result["top"]),
+            "top_words_toward_correct_label": format_top_words(result["top"], private),
             "max_shift_toward_correct_label": round(result["max_shift"], 6),
             "single_mask_flips_prediction": result["flips"],
         })

@@ -1,7 +1,7 @@
 email_id,label,predicted_label,error_type,spam_probability,recomputed_spam_probability,n_chars,n_tokens,truncated,words_tested,top_words_toward_correct_label,max_shift_toward_correct_label,single_mask_flips_prediction
 20030228_hard_ham/00197.c7483488867fe74e7444441283549ae8,0,1,false_positive,0.9960765242576599,0.9960765242576599,580,189,False,56,you:+0.0645; dear:+0.0082; email:+0.0067,0.064457,False
 20030228_hard_ham/00168.f8f56df10d37e1b1a50747cf9708e8b4,0,1,false_positive,0.9941639304161072,0.9941639304161072,4438,1528,True,79,you:+0.0281; buy:+0.0144; school:+0.0075,0.028064,False
-20030228_easy_ham/00377.6adf708637c5f1dac1822d80ad0a5740,0,1,false_positive,0.9326518177986145,0.9326518177986145,72,21,False,7,please:+0.4315; address:+0.4231; geege:+0.2060,0.431465,False
+20030228_easy_ham/00377.6adf708637c5f1dac1822d80ad0a5740,0,1,false_positive,0.9326518177986145,0.9326518177986145,72,21,False,7,please:+0.4315; address:+0.4231; [signature]:+0.2060,0.431465,False
 20030228_hard_ham/00245.ad6a6e01bee8f1d84541fb127a86e31f,0,1,false_positive,0.8572316765785217,0.8572316765785217,3765,1547,True,54,you:+0.3913; offers:+0.3728; cost:+0.3239,0.39126,True
 20030228_easy_ham/00425.0ba16e840d94d629f8a3881b4e03a3ad,0,1,false_positive,0.8202183842658997,0.8202183842658997,141,40,False,15,www:+0.3490; unbelievable:+0.3289; whoa:+0.3227,0.349043,True
 20030228_easy_ham_2/00675.b8a6844708d4c10a47688c8344048eb2,0,1,false_positive,0.7707182168960571,0.7707182168960571,127,25,False,10,subscription:+0.2305; notification:+0.1628; has:+0.1587,0.230506,False

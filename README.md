@@ -13,7 +13,7 @@ The deliverables are reproducible Python code, measured results, and one Google 
 | Frozen dataset split and manifest | Manifest and preparation scripts on `main` ([PR #6](https://github.com/aujawane/smartmail-ai/pull/6)); dataset archive not yet in shared storage |
 | Naive Bayes baseline | Code and validation experiments on `main`; serialized model shared on [Google Drive](https://drive.google.com/file/d/13XP6y6Ss-Ekn7LS3rNkimSXNQjUuJS-y/view) |
 | DistilBERT checkpoint | Trained, verified and shared ([handoff](docs/distilbert_handoff.md)) |
-| DistilBERT ablation and explanations | On `main` ([analysis](docs/distilbert_analysis.md)) |
+| DistilBERT ablation and explanations | On `main` ([analysis](docs/distilbert_analysis.md)); five explained examples, two synthetic and three real validation errors ([supplement](docs/distilbert_explained_examples.md)) |
 | Shared evaluation and benchmark code | On `main` ([runbook](docs/evaluation_runbook.md)) |
 | Plots and demo notebook | On `main` ([PR #5](https://github.com/aujawane/smartmail-ai/pull/5)). Colab smoke test by Aditya passed on 29 November 2026 (see [Colab trial](#colab-trial-29-november-2026)); the complete final run with official results and Madeline's confirmation are pending |
 | Model configuration freeze | Recorded by Aditya (integration owner) on 29 November 2026 in [`docs/final_model_freeze.md`](docs/final_model_freeze.md). Confirmations from Dion, Srishti, Luis and Eduardo not yet recorded. |
@@ -138,6 +138,7 @@ python -m src.models.distilbert_train --train data/processed/train.csv --val dat
 python -m src.experiments.distilbert_ablation
 python -m src.analysis.explainability
 python -m src.analysis.validation_error_supplement
+python -m src.analysis.explained_examples
 ```
 
 Loading either model for prediction:
