@@ -4,7 +4,7 @@
 **Model:** DistilBERT Email Spam Classifier  
 **Owner:** Aditya  
 **Recipients:** Srishti (Ablation and Explainability), Luis (Evaluation and Benchmarking)  
-**Status:** Trained and verified. Aditya's selected configuration is epoch 1 with threshold 0.5 (see Section 6). The team-wide Day 8 freeze (Aditya, Dion, Srishti; gated by Luis) has not yet been recorded.
+**Status:** Trained and verified. Aditya's selected configuration is epoch 1 with threshold 0.5 (see Section 6). Aditya, as integration owner, recorded the model configuration freeze on 29 November 2026 in [`final_model_freeze.md`](final_model_freeze.md). Confirmations from Dion, Srishti, Luis and Eduardo are not yet recorded.
 
 ---
 
@@ -180,7 +180,7 @@ Input text should match the dataset format, `Subject: <subject>\nBody: <body>`. 
 | Checkpoint | Epoch 1 of the 2-epoch run above | Highest validation spam F1 (0.9699 vs 0.9695); also the lower validation loss (0.0610 vs 0.0922) |
 | Decision threshold | 0.5 | Project default (MASTER_PLAN 4.2); not tuned on validation |
 
-This is Aditya's selection for the DistilBERT side, chosen using validation data only. The MASTER_PLAN Day 8 freeze also requires Dion's and Srishti's confirmation of their own settings before Luis runs the held-out evaluation; that confirmation is not recorded here.
+This is Aditya's selection for the DistilBERT side, chosen using validation data only. Aditya recorded the freeze of this configuration, and of the Naive Bayes artifact used for integration, on 29 November 2026 in [`final_model_freeze.md`](final_model_freeze.md). The freeze was recorded on that date, not on the MASTER_PLAN Day 8 milestone. MASTER_PLAN also requires Dion and Srishti to confirm their own settings, and Luis to confirm the evaluation contract, before the held-out evaluation. Those confirmations are tracked in Section 7 of that file and are not yet recorded.
 
 ---
 
@@ -224,4 +224,4 @@ Reload checks: a fresh process reproduces all 592 saved validation probabilities
 ## 10. Notes for Recipients
 
 - **Srishti:** use validation data only for ablations and perturbation analysis. Ask Aditya for additional runs instead of editing `distilbert_train.py`.
-- **Luis:** `val_predictions.csv` follows the shared prediction format and can exercise your validators now. Final test evaluation waits for the Day 8 configuration freeze; `distilbert_test.csv` will be produced only then (see `docs/evaluation_runbook.md`).
+- **Luis:** `val_predictions.csv` follows the shared prediction format and can exercise your validators now. Final test evaluation waits for the teammate confirmations listed in [`final_model_freeze.md`](final_model_freeze.md). Only then is `reports/predictions/official/distilbert_test.csv` produced (see [`evaluation_runbook.md`](evaluation_runbook.md)).

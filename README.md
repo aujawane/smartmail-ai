@@ -16,7 +16,7 @@ The deliverables are reproducible Python code, measured results, and one Google 
 | DistilBERT ablation and explanations | On `main` ([analysis](docs/distilbert_analysis.md)) |
 | Shared evaluation and benchmark code | On `main` ([runbook](docs/evaluation_runbook.md)) |
 | Plots and demo notebook | On `main` ([PR #5](https://github.com/aujawane/smartmail-ai/pull/5)); not yet executed in Colab |
-| Day 8 configuration freeze | Not yet recorded |
+| Model configuration freeze | Recorded by Aditya (integration owner) on 29 November 2026 in [`docs/final_model_freeze.md`](docs/final_model_freeze.md). Confirmations from Dion, Srishti, Luis and Eduardo not yet recorded. |
 | Final held-out test evaluation | **Not yet run.** No final comparison results exist. |
 
 ## Team and contributions
@@ -41,7 +41,7 @@ data/processed/{train,val,test}.csv  +  manifest.json (SHA256 per split)
         ├── src/models/naive_bayes.py            (Dion)   ──┐
         └── src/models/distilbert_train.py       (Aditya) ──┤  predict_spam_probability(texts) -> list[float]
                                                             ▼
-              reports/predictions/<model>_<split>.csv   email_id,label,spam_probability,predicted_label
+              reports/predictions/official/<model>_test.csv   email_id,label,spam_probability,predicted_label
                                                             │
               src/evaluation/{predict,metrics,compare,benchmark}.py (Luis)
                                                             ▼
@@ -85,7 +85,7 @@ These are **validation** numbers (592 emails, threshold 0.5). They were used to 
 | Naive Bayes (count, unigram, alpha 1.0) | 0.9747 | 0.9940 | 0.9227 | 0.9570 | 0.0024 | 410 / 1 / 14 / 167 | `reports/baseline_experiments.csv` |
 | DistilBERT (epoch 1) | 0.9814 | 0.9620 | 0.9779 | 0.9699 | 0.0170 | 404 / 7 / 4 / 177 | `history.json` in the checkpoint |
 
-`reports/metrics/naive_bayes_preliminary.json` contains owner-side preliminary numbers and is not the shared evaluation. `reports/metrics/example_metrics_MOCK.json` is a schema example containing invented values; never cite it.
+`reports/metrics/naive_bayes_preliminary.json` and `reports/predictions/naive_bayes_test.csv` are Dion's owner-side preliminary test outputs, produced before the freeze. They are kept unchanged and are not the shared evaluation. `reports/metrics/example_metrics_MOCK.json` is a schema example containing invented values; never cite it.
 
 ## Setup
 
@@ -125,8 +125,8 @@ Run every command from the repository root with the environment active.
 
 ```bash
 # Naive Bayes: validation experiments and model export (Dion). After selecting on
-# validation it also reads test.csv to export test predictions; the shared evaluation
-# regenerates those predictions with src.evaluation.predict.
+# validation it also reads test.csv to export preliminary test predictions; the shared
+# evaluation writes official predictions to reports/predictions/official/ and stops if they differ.
 python -m src.experiments.baseline_experiments --data-dir data/processed
 
 # DistilBERT: synthetic smoke test (no dataset needed), then full training (Aditya)
@@ -162,12 +162,13 @@ print(load_naive_bayes("models/naive_bayes.joblib").predict_spam_probability(tex
 
 ## Evaluation
 
-The final evaluation follows [`docs/evaluation_runbook.md`](docs/evaluation_runbook.md) and runs **once**, after the Day 8 configuration freeze:
+The final evaluation follows [`docs/evaluation_runbook.md`](docs/evaluation_runbook.md) and runs **once**, after the model configuration freeze in [`docs/final_model_freeze.md`](docs/final_model_freeze.md) and the teammate confirmations listed there:
 
-1. Generate test predictions for both models (`src.evaluation.predict`, which checks the test file against the manifest).
-2. Compute accuracy, spam precision, recall and F1, macro F1, false positive rate and the confusion matrix with the same code for both models (`src.evaluation.metrics`).
-3. Confirm that both files cover the same test IDs and gold labels, and list disagreements (`src.evaluation.compare`).
-4. Benchmark inference on the same machine, emails and batch size (`src.evaluation.benchmark`); GPU timings are labeled and never compared directly with CPU timings.
+1. Verify the frozen artifacts and settings, and confirm that both models reproduce their saved validation predictions.
+2. Generate official test predictions for both models into `reports/predictions/official/` (`src.evaluation.predict`, which checks the test file against the manifest). Dion's preliminary `reports/predictions/naive_bayes_test.csv` is not overwritten. If the official Naive Bayes predictions differ from it, the evaluation stops for investigation.
+3. Compute accuracy, spam precision, recall and F1, macro F1, false positive rate and the confusion matrix with the same code for both models (`src.evaluation.metrics`).
+4. Confirm that both official files cover the same test IDs and gold labels, and list disagreements (`src.evaluation.compare`).
+5. Benchmark inference on the same machine, emails and batch size (`src.evaluation.benchmark`); GPU timings are labeled and never compared directly with CPU timings.
 
 Tests use synthetic data only and never touch the dataset splits:
 

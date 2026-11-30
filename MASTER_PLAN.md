@@ -85,11 +85,13 @@ Both models must emit a CSV at a shared path with identical columns:
 
 Suggested outputs:
 
-- `reports/predictions/naive_bayes_test.csv`
-- `reports/predictions/distilbert_test.csv`
+- `reports/predictions/official/naive_bayes_test.csv`
+- `reports/predictions/official/distilbert_test.csv`
 - `reports/metrics/naive_bayes.json`
 - `reports/metrics/distilbert.json`
 - `reports/figures/*.png`
+
+Dion's preliminary `reports/predictions/naive_bayes_test.csv` was produced before the model configuration freeze. It is preserved unchanged and is not an official evaluation output (see `docs/final_model_freeze.md` and `docs/evaluation_runbook.md`).
 
 The baseline and DistilBERT owners expose a simple `predict_spam_probability(texts: list[str]) -> list[float]` interface from their loadable model wrappers. Luis validates that both implement the contract.
 

@@ -51,12 +51,14 @@ email_id,label,spam_probability,predicted_label
 Expected locations:
 
 ```text
-reports/predictions/naive_bayes_test.csv
-reports/predictions/distilbert_test.csv
+reports/predictions/official/naive_bayes_test.csv
+reports/predictions/official/distilbert_test.csv
 reports/metrics/naive_bayes.json
 reports/metrics/distilbert.json
 reports/figures/*.png
 ```
+
+Dion's preliminary `reports/predictions/naive_bayes_test.csv`, produced before the model configuration freeze, is preserved unchanged and is not an official evaluation output (see `docs/final_model_freeze.md` and `docs/evaluation_runbook.md`).
 
 ### Experiment integrity: all agents enforce
 
