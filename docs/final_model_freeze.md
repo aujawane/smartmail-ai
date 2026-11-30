@@ -6,6 +6,8 @@
 
 **Status:** Aditya declares both model configurations below frozen for integration and the final evaluation. Owner confirmations from Dion and Srishti, and Luis's confirmation of the evaluation contract and test-set integrity, are **not yet obtained** (Section 7). The held-out test evaluation has **not** been run by Luis.
 
+**Exception (29 November 2026):** Because of the deadline, Aditya, as integration owner, authorized the final evaluation to proceed without waiting for these confirmations (Section 10). The confirmations are still outstanding; none is claimed or inferred. The exception changes no model, dataset or evaluation safeguard.
+
 ---
 
 ## 1. Frozen Configurations
@@ -229,8 +231,10 @@ The Naive Bayes selection rule is mechanical and uses validation only. The Disti
 
 1. Dion and Srishti confirm their freezes and Luis accepts the evaluation contract (Section 7). The runbook requires this before any test-set run.
 2. Eduardo confirms the dataset version (Section 7).
+
+   **Prerequisites 1 and 2 are waived for the evaluation run by the integration owner exception (Section 10).** The confirmations remain outstanding. Prerequisites 3 to 7 and every step below still apply.
 3. Luis downloads `models/naive_bayes.joblib` from Dion's Google Drive link (Section 2) and checks SHA256 `fbcf11d0251e05d6d08240dbe7005fde69fa2887928726798c75f06cea20a567` **before loading it**, because joblib files can run code.
-4. Luis downloads the DistilBERT archive, checks its SHA256, extracts it to `models/distilbert/`, and runs `shasum -a 256 -c SHA256SUMS`.
+4. Luis downloads the DistilBERT archive, checks its SHA256, extracts it to `models/distilbert/`, and runs `shasum -a 256 -c SHA256SUMS`. If the verified archive and the extracted checkpoint are already in `models/distilbert/`, as on Aditya's Mac, nothing is downloaded or unzipped again. The checkpoint is verified in place instead (runbook step 2).
 5. `data/processed/test.csv` matches SHA256 `8c12333f…e001`. `src.evaluation.predict` refuses to run otherwise.
 6. Luis creates one environment from `requirements.txt` (verified with Python 3.12.13; scikit-learn 1.8.0 matches the serialized Naive Bayes model). Do not upgrade scikit-learn or joblib.
 7. Dion's preliminary `reports/predictions/naive_bayes_test.csv` and `reports/metrics/naive_bayes_preliminary.json` are unchanged (`git diff` is empty), and `reports/predictions/official/` does not exist yet.
@@ -250,3 +254,43 @@ Follow [`evaluation_runbook.md`](evaluation_runbook.md) once. Every step marked 
 9. **Commit.** Commit the small result files only and tell Madeline the results are ready.
 
 The test set is evaluated once with these frozen models. The results must not be used to change either model.
+
+## 10. Integration Owner Evaluation Exception
+
+**Recorded by:** Aditya (integration owner), 29 November 2026
+
+**Decision.** The teammate confirmations in Section 7 had not arrived in time for the final evaluation deadline. Aditya, as integration owner, authorized the official evaluation to proceed without them. This is Aditya's decision alone: it is not a teammate approval, and no approval is inferred from it or from a teammate's silence.
+
+**Confirmation status.** Aditya reports that confirmation requests were sent to Dion, Srishti, Luis and Eduardo. Links to or dates of those requests are not recorded here; add them when available.
+
+| Person | Confirmation requested (Section 7) | Status on 29 November 2026 |
+|---|---|---|
+| Dion | Naive Bayes freeze and `models/naive_bayes.joblib` as his final artifact | Requested; **not received** |
+| Srishti | Ablation and explanation freeze; `base_seed42` epoch 1 as the DistilBERT model for the final evaluation | Requested; **not received** |
+| Luis | Evaluation contract and test-set integrity | Requested; **not received** |
+| Eduardo | `44e3694753a6` as the accepted final dataset version | Requested; **not received** |
+
+The Section 7 table is unchanged and remains the record of confirmations.
+
+**What the exception changes.** It removes one thing: the requirement to have the Section 7 confirmations before the evaluation runs (Section 9, prerequisites 1 and 2, and the matching condition at the top of the runbook).
+
+**What remains mandatory.**
+- **Runbook checks:** every check in [`evaluation_runbook.md`](evaluation_runbook.md) still applies:
+  - SHA256 verification of every artifact and of `test.csv` before anything is loaded;
+  - the frozen configuration checks;
+  - validation reproduction for both models;
+  - the cross-check of the official Naive Bayes predictions against Dion's preliminary file;
+  - exact test IDs and gold labels in scoring and in the paired comparison;
+  - CPU benchmarks with matched settings.
+- **Stopping rule:** a failed check halts the run. The exception never authorizes continuing past a STOP, rerunning with different settings, or resolving a STOP without the model owner.
+- **Frozen configurations:** the models and dataset in Sections 1 to 3 cannot change. No retraining, checkpoint change, hyperparameter change or threshold change for either model. The dataset version and split hashes stay as recorded.
+- **One evaluation:** the test set is evaluated only once.
+- **No tuning from results:** the results must not motivate any further tuning (Section 6).
+- **Preliminary outputs:** Dion's preliminary test outputs (Section 8) must remain unchanged.
+- **Disclosure:** every final report must state that the evaluation ran under this exception and list the confirmations still outstanding when it ran. This covers the results summary, the demo notebook and the presentation.
+
+**Confirmations received later.** Record each one below the Section 7 table as instructed there, with its date and whether it arrived before or after the evaluation. If a teammate later disputes an artifact, the dataset version or the evaluation contract, record the objection next to the results. Do not rerun the evaluation or replace its results. Any change would be a new experiment under Section 6, reported separately.
+
+**Evaluation run under this exception:** not yet run. When it runs, record here:
+- who ran it, the date and the repository commit;
+- a statement that both CPU benchmarks ran on the same Mac, naming the machine model. The benchmark JSON files cannot prove this on their own.
