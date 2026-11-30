@@ -15,7 +15,7 @@ The deliverables are reproducible Python code, measured results, and one Google 
 | DistilBERT checkpoint | Trained, verified and shared ([handoff](docs/distilbert_handoff.md)) |
 | DistilBERT ablation and explanations | On `main` ([analysis](docs/distilbert_analysis.md)) |
 | Shared evaluation and benchmark code | On `main` ([runbook](docs/evaluation_runbook.md)) |
-| Plots and demo notebook | In [PR #5](https://github.com/aujawane/smartmail-ai/pull/5) (open); notebook not yet executed |
+| Plots and demo notebook | On `main` ([PR #5](https://github.com/aujawane/smartmail-ai/pull/5)); not yet executed in Colab |
 | Day 8 configuration freeze | Not yet recorded |
 | Final held-out test evaluation | **Not yet run.** No final comparison results exist. |
 
@@ -28,7 +28,7 @@ The deliverables are reproducible Python code, measured results, and one Google 
 | **Aditya** | DistilBERT fine-tuning pipeline and checkpoint | `src/models/distilbert_train.py`, `configs/distilbert_base.json`, [`docs/distilbert_handoff.md`](docs/distilbert_handoff.md) |
 | **Srishti** | DistilBERT ablation, perturbation analysis, error cases | `src/experiments/distilbert_ablation.py`, `src/analysis/explainability.py`, [`docs/distilbert_analysis.md`](docs/distilbert_analysis.md) |
 | **Luis Meza** | Shared evaluation, test-set integrity, runtime benchmark | `src/evaluation/`, `tests/`, [`docs/evaluation_runbook.md`](docs/evaluation_runbook.md) |
-| **Madeline Cohen** | Figures and the final demo notebook | `src/visualization/plots.py`, `notebooks/final_demo.ipynb` (PR #5) |
+| **Madeline Cohen** | Figures and the final demo notebook | `src/visualization/plots.py`, `notebooks/final_demo.ipynb` |
 
 ## Architecture
 
@@ -115,7 +115,7 @@ python3.12 -m venv ~/.venvs/smartmail-data
 |---|---|---|
 | `train.csv`, `val.csv`, `test.csv` | `data/processed/` | Eduardo's shared dataset archive (check hashes against the manifest) |
 | DistilBERT checkpoint | `models/distilbert/base_seed42/` | Google Drive link and SHA256 in [`docs/distilbert_handoff.md`](docs/distilbert_handoff.md) |
-| Naive Bayes model | `models/naive_bayes.joblib` | Dion (shared storage link and SHA256 pending) |
+| Naive Bayes model | `models/naive_bayes.joblib` | Dion (shared storage link pending); SHA256 `fbcf11d0251e05d6d08240dbe7005fde69fa2887928726798c75f06cea20a567` |
 
 Load only trusted `joblib` files: they are pickles and can execute code when loaded.
 
@@ -150,6 +150,15 @@ texts = ["Subject: Project meeting\nBody: Can we meet tomorrow at 3 pm?"]
 print(load_distilbert("models/distilbert/base_seed42").predict_spam_probability(texts))
 print(load_naive_bayes("models/naive_bayes.joblib").predict_spam_probability(texts))
 ```
+
+### Demo notebook
+
+[`notebooks/final_demo.ipynb`](notebooks/final_demo.ipynb) (Madeline) runs in Google Colab or locally from the repository root or `notebooks/`.
+
+1. **Naive Bayes model:** there is no public download link yet. In Colab, upload `naive_bayes.joblib` with the file panel, or paste a Google Drive file ID into `NAIVE_BAYES_DRIVE_ID` in the first cell. Locally, place it at `models/naive_bayes.joblib`. The notebook checks its SHA256 before loading it and stops with instructions if it is missing or different.
+2. **DistilBERT checkpoint:** downloaded automatically in Colab from the link in the handoff and checked against its SHA256 and `SHA256SUMS`; locally it is used from `models/distilbert/base_seed42/`.
+3. **Libraries:** in Colab, the first cell installs the `requirements.txt` versions of `transformers`, `tokenizers`, `safetensors`, `huggingface_hub`, `scikit-learn` and `joblib` only if they differ, and asks for a session restart if an already-loaded package changed. Locally it stops instead of installing. Colab's own `torch`, `numpy`, `pandas` and `matplotlib` are used and reported when they differ from `requirements.txt`; that combination has not yet been verified in a clean Colab runtime.
+4. **Results:** the test-set comparison, paired comparison and CPU benchmarks are read only from the files the evaluation runbook writes (`reports/metrics/naive_bayes.json`, `distilbert.json`, `paired_comparison.json`, `reports/benchmarks/*_cpu.json`) and only if they pass consistency checks (real, test split, dataset version, frozen test hash, counts). Until then the notebook reports the evaluation as pending and draws no comparison charts. Figures are saved to `reports/figures/`.
 
 ## Evaluation
 
