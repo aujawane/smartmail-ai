@@ -301,3 +301,52 @@ def test_benchmarks_must_be_cpu_and_comparable(tmp_path):
     _, _, benchmarks, _, problems = ns["load_official_results"](MANIFEST, tmp_path)
     assert benchmarks == {}
     assert "CPU benchmarks" in problems
+
+
+def test_committed_official_results_pass_the_gate():
+    ns = notebook_definitions(RESULTS)
+    manifest = plots.load_json(REPO_ROOT / "data" / "processed" / "manifest.json")
+    metrics, paired_result, benchmarks, status, problems = ns["load_official_results"](manifest, REPO_ROOT)
+    assert problems == {}
+    assert set(status.values()) == {"REAL"}
+    assert plots.confusion_counts(metrics["Naive Bayes"]) == {"tn": 408, "fp": 3, "fn": 7, "tp": 174}
+    assert plots.confusion_counts(metrics["DistilBERT"]) == {"tn": 405, "fp": 6, "fn": 1, "tp": 180}
+    assert paired_result["n_emails"] == 592
+    assert round(benchmarks["DistilBERT"]["median_ms_per_email"]
+                 / benchmarks["Naive Bayes"]["median_ms_per_email"], -1) == 340
+
+
+# ---------------------------------------------------------------------------
+# Interpretation and disclosures
+# ---------------------------------------------------------------------------
+
+INTERPRETATION = "What the comparison shows"
+
+
+@pytest.mark.parametrize("only_a, only_b, expected", [
+    (7, 10, 0.6291),
+    (10, 7, 0.6291),
+    (0, 0, 1.0),
+    (5, 5, 1.0),
+    (0, 6, 0.0312),
+])
+def test_exact_mcnemar_p_value(only_a, only_b, expected):
+    ns = notebook_definitions(INTERPRETATION, extra={"math": __import__("math")})
+    assert ns["mcnemar_exact_p"](only_a, only_b) == pytest.approx(expected, abs=1e-4)
+
+
+def test_scientific_disclosures_are_shown():
+    nb = load_notebook()
+    markdown = "\n".join("".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "markdown")
+    for required in ("Evaluation exception", "spam share of short emails", "saw test labels",
+                     "did not run, supervise or review", "docs/final_model_freeze.md",
+                     "Preliminary baseline results"):
+        assert required in markdown, required
+    interpretation = cell_with(INTERPRETATION)
+    for required in ("catches more spam", "flags more legitimate emails", "not statistically significant",
+                     "not a significance test of the F1 difference"):
+        assert required in interpretation, required
+    assert "times slower" in cell_with("Speed")
+    limitations = cell_with("Other limitations")
+    assert "Timings are only comparable when measured on the same device." in limitations
+    assert "same Mac, batch size and test emails" in limitations
