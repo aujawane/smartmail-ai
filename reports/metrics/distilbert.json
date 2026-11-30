@@ -1,0 +1,75 @@
+{
+  "schema_version": "1.0",
+  "is_mock": false,
+  "model": "distilbert",
+  "split": "test",
+  "threshold": 0.5,
+  "count": 592,
+  "n_spam": 181,
+  "n_legitimate": 411,
+  "tp": 180,
+  "fp": 6,
+  "tn": 405,
+  "fn": 1,
+  "confusion_matrix": {
+    "tp": 180,
+    "fp": 6,
+    "tn": 405,
+    "fn": 1
+  },
+  "accuracy": 0.9881756756756757,
+  "spam_precision": 0.967741935483871,
+  "spam_recall": 0.994475138121547,
+  "spam_f1": 0.9809264305177112,
+  "legitimate_f1": 0.9914320685434517,
+  "macro_f1": 0.9861792495305814,
+  "false_positive_rate": 0.014598540145985401,
+  "metric_details": {
+    "accuracy": {
+      "numerator": 585,
+      "denominator": 592
+    },
+    "spam_precision": {
+      "numerator": 180,
+      "denominator": 186
+    },
+    "spam_recall": {
+      "numerator": 180,
+      "denominator": 181
+    },
+    "spam_f1": {
+      "numerator": 360,
+      "denominator": 367
+    },
+    "legitimate_f1": {
+      "numerator": 810,
+      "denominator": 817
+    },
+    "false_positive_rate": {
+      "numerator": 6,
+      "denominator": 411
+    },
+    "macro_f1": "mean of spam_f1 and legitimate_f1"
+  },
+  "data_version": "44e3694753a6",
+  "seed": 42,
+  "run": {
+    "evaluated_at": "2026-11-30T04:19:10+00:00",
+    "predictions_file": "reports/predictions/official/distilbert_test.csv",
+    "predictions_sha256": "5b346653597341be051bf0e350ee9dc6a2ba29ba533c2f039baf2f99b0c0fa87",
+    "split_sha256_manifest": "8c12333f6f4b2f1a3e5cbbd489a3d28883b87ddac17961c85894e57152fbe001",
+    "reference_file": "data/processed/test.csv",
+    "reference_sha256": "8c12333f6f4b2f1a3e5cbbd489a3d28883b87ddac17961c85894e57152fbe001",
+    "checks": {
+      "schema": true,
+      "manifest_counts": true,
+      "exact_ids_and_labels": true
+    }
+  },
+  "environment": {
+    "python": "3.12.13",
+    "os": "macOS-15.5-arm64-arm-64bit",
+    "pandas": "3.1.1",
+    "numpy": "2.5.5"
+  }
+}
