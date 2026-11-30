@@ -212,6 +212,10 @@ This declaration covers my DistilBERT selection and the integration only. **It d
 
 When a confirmation is given, record it below with the name, date and a link to the message or pull request comment. Do not edit the rows above to claim it.
 
+**Recorded confirmations**
+
+- **Luis**, 29 November 2026: confirms the evaluation contract and test-set integrity (Sections 6–9). Disclosure: `test.csv` was opened once on 28 November to check text format and email length; no model was run on it and no predictions or metrics were produced. The official evaluation has not been run. [PR comment](https://github.com/aujawane/smartmail-ai/pull/9#issuecomment-7266134412)
+
 ## 8. Disclosure: Preliminary Naive Bayes Test Outputs
 
 Dion's baseline script scored the test split after selecting a configuration, and its outputs were committed in `c89d679` before this freeze:
