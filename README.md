@@ -16,8 +16,8 @@ The deliverables are reproducible Python code, measured results, and one Google 
 | DistilBERT ablation and explanations | On `main` ([analysis](docs/distilbert_analysis.md)); five explained examples, two synthetic and three real validation errors ([supplement](docs/distilbert_explained_examples.md)) |
 | Shared evaluation and benchmark code | On `main` ([runbook](docs/evaluation_runbook.md)) |
 | Plots and demo notebook | On `main` ([PR #5](https://github.com/aujawane/smartmail-ai/pull/5)). Colab smoke test by Aditya passed on 29 November 2026 (see [Colab trial](#colab-trial-29-november-2026)); the complete final run with official results and Madeline's confirmation are pending |
-| Model configuration freeze | Recorded by Aditya (integration owner) on 29 November 2026 in [`docs/final_model_freeze.md`](docs/final_model_freeze.md). Confirmations from Dion, Srishti, Luis and Eduardo not yet recorded. |
-| Final held-out test evaluation | **Not yet run.** No final comparison results exist. |
+| Model configuration freeze | Recorded by Aditya (integration owner) on 29 November 2026 in [`docs/final_model_freeze.md`](docs/final_model_freeze.md). Confirmations from Dion, Srishti, Luis and Eduardo requested but not yet received. |
+| Final held-out test evaluation | **Not yet run.** No final comparison results exist. On 29 November 2026 Aditya, as integration owner, authorized it to proceed without the outstanding confirmations because of the deadline ([exception](docs/final_model_freeze.md#10-integration-owner-evaluation-exception)). All runbook safeguards still apply. |
 
 ## Team and contributions
 
@@ -180,7 +180,17 @@ Not yet established:
 
 ## Evaluation
 
-The final evaluation follows [`docs/evaluation_runbook.md`](docs/evaluation_runbook.md) and runs **once**, after the model configuration freeze in [`docs/final_model_freeze.md`](docs/final_model_freeze.md) and the teammate confirmations listed there:
+The final evaluation follows [`docs/evaluation_runbook.md`](docs/evaluation_runbook.md) and runs **once**, after the model configuration freeze in [`docs/final_model_freeze.md`](docs/final_model_freeze.md).
+
+**Evaluation exception (29 November 2026).** The plan also requires the teammate confirmations listed in the freeze record before the evaluation. Aditya, the integration owner, waived that requirement because of the deadline ([Section 10](docs/final_model_freeze.md#10-integration-owner-evaluation-exception)):
+- The confirmations from Dion, Srishti, Luis and Eduardo were requested but have not been received. None is claimed.
+- Only the confirmation requirement is removed.
+- The frozen models, dataset and thresholds cannot change, and every check and STOP in the runbook remains mandatory.
+- The test set is evaluated once, and the results must not lead to any tuning.
+- Dion's preliminary test outputs stay unchanged.
+- Any report of the final results must disclose the outstanding confirmations.
+
+The evaluation steps are:
 
 1. Verify the frozen artifacts and settings, and confirm that both models reproduce their saved validation predictions.
 2. Generate official test predictions for both models into `reports/predictions/official/` (`src.evaluation.predict`, which checks the test file against the manifest). Dion's preliminary `reports/predictions/naive_bayes_test.csv` is not overwritten. If the official Naive Bayes predictions differ from it, the evaluation stops for investigation.
