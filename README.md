@@ -11,11 +11,11 @@ The deliverables are reproducible Python code, measured results, and one Google 
 | Component | Status |
 |---|---|
 | Frozen dataset split and manifest | Manifest and preparation scripts on `main` ([PR #6](https://github.com/aujawane/smartmail-ai/pull/6)); dataset archive not yet in shared storage |
-| Naive Bayes baseline | Code and validation experiments on `main`; serialized model not yet in shared storage |
+| Naive Bayes baseline | Code and validation experiments on `main`; serialized model shared on [Google Drive](https://drive.google.com/file/d/13XP6y6Ss-Ekn7LS3rNkimSXNQjUuJS-y/view) |
 | DistilBERT checkpoint | Trained, verified and shared ([handoff](docs/distilbert_handoff.md)) |
 | DistilBERT ablation and explanations | On `main` ([analysis](docs/distilbert_analysis.md)) |
 | Shared evaluation and benchmark code | On `main` ([runbook](docs/evaluation_runbook.md)) |
-| Plots and demo notebook | On `main` ([PR #5](https://github.com/aujawane/smartmail-ai/pull/5)); not yet executed in Colab |
+| Plots and demo notebook | On `main` ([PR #5](https://github.com/aujawane/smartmail-ai/pull/5)). Colab smoke test by Aditya passed on 29 November 2026 (see [Colab trial](#colab-trial-29-november-2026)); the complete final run with official results and Madeline's confirmation are pending |
 | Model configuration freeze | Recorded by Aditya (integration owner) on 29 November 2026 in [`docs/final_model_freeze.md`](docs/final_model_freeze.md). Confirmations from Dion, Srishti, Luis and Eduardo not yet recorded. |
 | Final held-out test evaluation | **Not yet run.** No final comparison results exist. |
 
@@ -115,7 +115,7 @@ python3.12 -m venv ~/.venvs/smartmail-data
 |---|---|---|
 | `train.csv`, `val.csv`, `test.csv` | `data/processed/` | Eduardo's shared dataset archive (check hashes against the manifest) |
 | DistilBERT checkpoint | `models/distilbert/base_seed42/` | Google Drive link and SHA256 in [`docs/distilbert_handoff.md`](docs/distilbert_handoff.md) |
-| Naive Bayes model | `models/naive_bayes.joblib` | Dion (shared storage link pending); SHA256 `fbcf11d0251e05d6d08240dbe7005fde69fa2887928726798c75f06cea20a567` |
+| Naive Bayes model | `models/naive_bayes.joblib` | Dion, [Google Drive](https://drive.google.com/file/d/13XP6y6Ss-Ekn7LS3rNkimSXNQjUuJS-y/view); SHA256 `fbcf11d0251e05d6d08240dbe7005fde69fa2887928726798c75f06cea20a567` |
 
 Load only trusted `joblib` files: they are pickles and can execute code when loaded.
 
@@ -155,10 +155,27 @@ print(load_naive_bayes("models/naive_bayes.joblib").predict_spam_probability(tex
 
 [`notebooks/final_demo.ipynb`](notebooks/final_demo.ipynb) (Madeline) runs in Google Colab or locally from the repository root or `notebooks/`.
 
-1. **Naive Bayes model:** there is no public download link yet. In Colab, upload `naive_bayes.joblib` with the file panel, or paste a Google Drive file ID into `NAIVE_BAYES_DRIVE_ID` in the first cell. Locally, place it at `models/naive_bayes.joblib`. The notebook checks its SHA256 before loading it and stops with instructions if it is missing or different.
+1. **Naive Bayes model:** downloaded automatically from Dion's [Google Drive link](https://drive.google.com/file/d/13XP6y6Ss-Ekn7LS3rNkimSXNQjUuJS-y/view) (`NAIVE_BAYES_DRIVE_ID` in the first cell). The notebook checks its SHA256 before loading it, and stops with instructions if the file is missing or different. If the download is unavailable, upload `naive_bayes.joblib` with Colab's file panel, or locally place it at `models/naive_bayes.joblib`.
 2. **DistilBERT checkpoint:** downloaded automatically in Colab from the link in the handoff and checked against its SHA256 and `SHA256SUMS`; locally it is used from `models/distilbert/base_seed42/`.
-3. **Libraries:** in Colab, the first cell installs the `requirements.txt` versions of `transformers`, `tokenizers`, `safetensors`, `huggingface_hub`, `scikit-learn` and `joblib` only if they differ, and asks for a session restart if an already-loaded package changed. Locally it stops instead of installing. Colab's own `torch`, `numpy`, `pandas` and `matplotlib` are used and reported when they differ from `requirements.txt`; that combination has not yet been verified in a clean Colab runtime.
+3. **Libraries:** in Colab, the first cell installs the `requirements.txt` versions of `transformers`, `tokenizers`, `safetensors`, `huggingface_hub`, `scikit-learn` and `joblib` only if they differ, and asks for a session restart if an already-loaded package changed. Locally it stops instead of installing. Colab's own `torch`, `numpy`, `pandas` and `matplotlib` are used and reported when they differ from `requirements.txt`. They differed in the 29 November 2026 smoke test, and the sections observed there worked (see below).
 4. **Results:** the test-set comparison, paired comparison and CPU benchmarks are read only from the files the evaluation runbook writes (`reports/metrics/naive_bayes.json`, `distilbert.json`, `paired_comparison.json`, `reports/benchmarks/*_cpu.json`) and only if they pass consistency checks (real, test split, dataset version, frozen test hash, counts). Until then the notebook reports the evaluation as pending and draws no comparison charts. Figures are saved to `reports/figures/`.
+
+#### Colab trial (29 November 2026)
+
+Aditya ran the notebook in Google Colab on 29 November 2026 as a **smoke test**. It passed. Verified in that run:
+
+- Both trained models downloaded automatically from Google Drive.
+- Both artifact checksums passed.
+- Both models loaded and generated predictions.
+- The dataset, DistilBERT training and ablation visualizations rendered.
+- Official evaluation metrics and CPU benchmarks were reported as pending, as expected before the official evaluation.
+- Colab's `torch`, `numpy`, `pandas` and `matplotlib` versions differed from `requirements.txt`, but the observed demo sections worked.
+
+Not yet established:
+
+- **Complete final run:** the run with official evaluation results is still pending.
+- **Figure saving:** the final cell, which saves figures, was not independently confirmed from the exported PDF.
+- **Madeline's confirmation:** her formal confirmation of the clean Colab run (MASTER_PLAN Day 12) has not been obtained. This trial was not performed or approved by Madeline.
 
 ## Evaluation
 
